@@ -441,50 +441,6 @@ class ChatService {
 
     await batch.commit();
   }
-
-  // Future<String> sendMessage({required String chatId, required String message}) async {
-  //   try {
-  //     final currentUser = _auth.currentUser!;
-  //     final messageId = _firestore.collection('messages').doc().id;
-
-  //     final messageModel = MessageModel(
-  //       messageId: messageId,
-  //       senderId: currentUserId,
-  //       senderName: currentUser.displayName ?? 'User',
-  //       message: message,
-  //       timestamp: DateTime.now(),
-        
-  //       readBy: {},
-  //     );
-
-  //     final batch = _firestore.batch();
-
-  //     batch.set(_firestore.collection('messages').doc(messageId), {
-  //       ...messageModel.toMap(),
-  //       'chatId': chatId,
-  //     });
-
-  //     final chatDoc = await _firestore.collection('chats').doc(chatId).get();
-  //     final chatData = chatDoc.data()!;
-  //     final participants = List<String>.from(chatData['participants']);
-  //     final otherUserId = participants.firstWhere((id) => id != currentUserId);
-
-  //     batch.update(_firestore.collection('chats').doc(chatId), {
-  //       'lastMessage': message,
-  //       'lastMessageTime': FieldValue.serverTimestamp(),
-  //       'lastSenderId': currentUserId,
-  //       'unreadCount.$otherUserId': FieldValue.increment(1),
-  //       'unreadCount.$currentUserId': 0,
-  //     });
-
-  //     await batch.commit();
-  //     return 'success';
-  //   } catch (e) {
-  //     return e.toString();
-  //   }
-  // }
-// Replace your sendMessage method in ChatService with this:
-
   Future<String> sendMessage({
     required String chatId,
     required String message,
@@ -492,17 +448,6 @@ class ChatService {
     try {
       final currentUser = _auth.currentUser!;
       final messageId = _firestore.collection('messages').doc().id;
-
-      // final messageModel = MessageModel(
-      //   messageId: messageId,
-      //   senderId: currentUserId,
-      //   senderName: currentUser.displayName ?? 'User',
-      //   message: message,
-      //   timestamp:
-      //       DateTime.now(), // Keep local timestamp for immediate UI update
-      //   readBy: {},
-      // );
-
       final batch = _firestore.batch();
 
       // Use server timestamp for consistency across devices
@@ -702,34 +647,6 @@ class ChatService {
     final ids = [userId1, userId2]..sort();
     return '${ids[0]}_${ids[1]}';
   }
-
-  // -------------------- TYPING INDICATOR --------------------
-  // Future<void> setTypingStatus(String chatId, bool isTyping) async {
-  //   if (currentUserId.isEmpty) return;
-
-  //   try {
-  //     await _firestore.collection('chats').doc(chatId).update({
-  //       'typing.$currentUserId': isTyping,
-  //       'typingTimestamp.$currentUserId': FieldValue.serverTimestamp(),
-  //     });
-
-  //     // Auto-remove typing status after 3 seconds of inactivity
-  //     if (isTyping) {
-  //       Future.delayed(const Duration(seconds: 3), () async {
-  //         try {
-  //           await _firestore.collection('chats').doc(chatId).update({
-  //             'typing.$currentUserId': false,
-  //           });
-  //         } catch (e) {
-  //           // Ignore errors for cleanup
-  //         }
-  //       });
-  //     }
-  //   } catch (e) {
-  //     print('Error updating typing status: $e');
-  //   }
-  // }
-  // REPLACE your setTypingStatus method in ChatService with this:
 
   Future<void> setTypingStatus(String chatId, bool isTyping) async {
     if (currentUserId.isEmpty) return;
