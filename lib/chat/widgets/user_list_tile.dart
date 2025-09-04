@@ -217,19 +217,6 @@ class _UserListTileState extends ConsumerState<UserListTile> {
           );
         },
       ),
-
-      //  Column(
-      //   crossAxisAlignment: CrossAxisAlignment.start,
-      //   children: [
-      //     Text(widget.user.email),
-
-      //     if (widget.user.isOnline)
-      //       const Text(
-      //         'Online',
-      //         style: TextStyle(color: Colors.green, fontSize: 12),
-      //       ),
-      //   ],
-      // ),
       trailing: _buildTrailingWidget(),
     );
   }

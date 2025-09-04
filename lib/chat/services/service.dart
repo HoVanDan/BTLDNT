@@ -379,7 +379,11 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_firebase_chat_app/chat/model/message_model.dart';
 import 'package:flutter_firebase_chat_app/chat/model/model.dart';
+import 'dart:io';
+import 'package:firebase_storage/firebase_storage.dart';
+
 
 class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -782,4 +786,93 @@ class ChatService {
       return result;
     });
   }
+// -------------------- IMAGE MESSAGES --------------------
+Future<String> uploadImage(File imageFile, String chatId) async {
+  try {
+    final fileName = '${DateTime.now().millisecondsSinceEpoch}_${currentUserId}.jpg';
+    final storageRef = FirebaseStorage.instance
+        .ref()
+        .child('chat_images')
+        .child(chatId)
+        .child(fileName);
+
+    final uploadTask = storageRef.putFile(imageFile);
+    final snapshot = await uploadTask.whenComplete(() {});
+    final downloadUrl = await snapshot.ref.getDownloadURL();
+    
+    return downloadUrl;
+  } catch (e) {
+    print('Error uploading image: $e');
+    return '';
+  }
+}
+
+Future<String> sendImageMessage({
+  required String chatId,
+  required String imageUrl,
+  String? caption,
+}) async {
+  try {
+    final currentUser = _auth.currentUser!;
+    final messageId = _firestore.collection('messages').doc().id;
+
+    final batch = _firestore.batch();
+
+    // Create image message
+    batch.set(_firestore.collection('messages').doc(messageId), {
+      'messageId': messageId,
+      'senderId': currentUserId,
+      'senderName': currentUser.displayName ?? 'User',
+      'message': caption ?? '', // Caption text
+      'imageUrl': imageUrl,
+      'timestamp': FieldValue.serverTimestamp(),
+      'readBy': {},
+      'chatId': chatId,
+      'type': 'image',
+    });
+
+    // Update chat with last message
+    final chatDoc = await _firestore.collection('chats').doc(chatId).get();
+    if (!chatDoc.exists) {
+      return 'Chat not found';
+    }
+    
+    final chatData = chatDoc.data()!;
+    final participants = List<String>.from(chatData['participants']);
+    final otherUserId = participants.firstWhere((id) => id != currentUserId);
+
+    batch.update(_firestore.collection('chats').doc(chatId), {
+      'lastMessage': caption?.isNotEmpty == true ? caption : '📷 Photo',
+      'lastMessageTime': FieldValue.serverTimestamp(),
+      'lastSenderId': currentUserId,
+      'unreadCount.$otherUserId': FieldValue.increment(1),
+      'unreadCount.$currentUserId': 0,
+    });
+
+    await batch.commit();
+    return 'success';
+  } catch (e) {
+    print('Error sending image message: $e');
+    return e.toString();
+  }
+}
+
+Future<String> sendImageWithUpload({
+  required String chatId,
+  required File imageFile,
+  String? caption,
+}) async {
+  // Upload image first
+  final imageUrl = await uploadImage(imageFile, chatId);
+  if (imageUrl.isEmpty) {
+    return 'Failed to upload image';
+  }
+
+  // Send image message
+  return await sendImageMessage(
+    chatId: chatId,
+    imageUrl: imageUrl,
+    caption: caption,
+  );
+}
 }

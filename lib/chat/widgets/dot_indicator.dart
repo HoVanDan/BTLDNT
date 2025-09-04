@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 
 class ThreeDots extends StatefulWidget {
-  // final Color color;
-  // final double size;
-  // final Duration duration;
 
   const ThreeDots({
     super.key,
-    // this.duration = const Duration(milliseconds: 500),
   });
 
   @override

@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "559687685721",
+    "project_id": "flutter-firebase-chat-ap-8d51f",
+    "storage_bucket": "flutter-firebase-chat-ap-8d51f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:559687685721:android:c7e51efd77c9bc45108348",
+        "android_client_info": {
+          "package_name": "com.example.flutter_firebase_chat_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "559687685721-7rcnbh1ep4ksqibqm14br11pb1t80bg0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.flutter_firebase_chat_app",
+            "certificate_hash": "9c1f26d4d0e4f2b4564f84b783d7b8b8a3c18727"
+          }
+        },
+        {
+          "client_id": "559687685721-75kbo7kv3uskc528r9r2ti8ogk31kk4i.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxrrbSwYpy5Lt22OA4eFUKyNTBMFwYQkg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "559687685721-75kbo7kv3uskc528r9r2ti8ogk31kk4i.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "559687685721-d51pnpqrcbtml969r982r6g2qramq1nt.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.flutterFirebaseChatApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

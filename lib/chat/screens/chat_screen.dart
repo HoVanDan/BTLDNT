@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_firebase_chat_app/chat/model/message_model.dart';
 import 'package:flutter_firebase_chat_app/chat/model/model.dart';
 import 'package:flutter_firebase_chat_app/chat/provider/provider.dart';
 import 'package:flutter_firebase_chat_app/chat/provider/user_status_provider.dart';
 import 'package:flutter_firebase_chat_app/chat/widgets/dot_indicator.dart';
+import 'package:flutter_firebase_chat_app/chat/widgets/image_full_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String chatId;
@@ -414,19 +418,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   bool _hasMarkedAsRead = false; // Add this flag
+  final ImagePicker _imagePicker = ImagePicker();
+  bool _isUploadingImage = false;
 
   @override
   void initState() {
     super.initState();
     // Remove the immediate mark as read - let it happen when messages load
     // / Add focus listener
-  _textFieldFocusNode.addListener(() {
-    if (_textFieldFocusNode.hasFocus) {
-      _handleTextFieldFocus();
-    } else {
-      _handleTextFieldUnfocus();
-    }
-  });
+    _textFieldFocusNode.addListener(() {
+      if (_textFieldFocusNode.hasFocus) {
+        _handleTextFieldFocus();
+      } else {
+        _handleTextFieldUnfocus();
+      }
+    });
   }
 
   // Update this method to prevent excessive calls
@@ -607,7 +613,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     });
   }
-// UPDATE your dispose method to include focus node disposal:
+
+  // UPDATE your dispose method to include focus node disposal:
   @override
   void dispose() {
     _messageController.dispose();
@@ -620,7 +627,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
     super.dispose();
   }
-final  FocusNode _textFieldFocusNode = FocusNode(); // Add this as a class variable
+
+  final FocusNode _textFieldFocusNode =
+      FocusNode(); // Add this as a class variable
   @override
   Widget build(BuildContext context) {
     final chatService = ref.read(chatServiceProvider);
@@ -868,7 +877,82 @@ final  FocusNode _textFieldFocusNode = FocusNode(); // Add this as a class varia
                       );
                     }
 
-                    return Container(
+                    return
+                    // Container(
+                    //   margin: const EdgeInsets.symmetric(
+                    //     vertical: 4,
+                    //     horizontal: 8,
+                    //   ),
+                    //   child: Row(
+                    //     mainAxisAlignment: isMe
+                    //         ? MainAxisAlignment.end
+                    //         : MainAxisAlignment.start,
+                    //     children: [
+                    //       if (!isMe) ...[
+                    //         CircleAvatar(
+                    //           radius: 16,
+                    //           backgroundImage: widget.otherUser.photoURL != null
+                    //               ? NetworkImage(widget.otherUser.photoURL!)
+                    //               : null,
+                    //           child: widget.otherUser.photoURL == null
+                    //               ? Text(
+                    //                   widget.otherUser.name[0].toUpperCase(),
+                    //                   style: const TextStyle(fontSize: 12),
+                    //                 )
+                    //               : null,
+                    //         ),
+                    //         const SizedBox(width: 8),
+                    //       ],
+                    //       Flexible(
+                    //         child: Container(
+                    //           padding: const EdgeInsets.symmetric(
+                    //             horizontal: 16,
+                    //             vertical: 10,
+                    //           ),
+                    //           decoration: BoxDecoration(
+                    //             color: isMe ? Colors.blue : Colors.grey[300],
+                    //             borderRadius: BorderRadius.circular(20),
+                    //           ),
+                    //           child: Column(
+                    //             crossAxisAlignment: CrossAxisAlignment.start,
+                    //             children: [
+                    //               Text(
+                    //                 message.message,
+                    //                 style: TextStyle(
+                    //                   color: isMe
+                    //                       ? Colors.white
+                    //                       : Colors.black87,
+                    //                 ),
+                    //               ),
+                    //               const SizedBox(height: 4),
+                    //               Row(
+                    //                 mainAxisSize: MainAxisSize.min,
+                    //                 children: [
+                    //                   Text(
+                    //                     _formatMessageTime(message.timestamp),
+                    //                     style: TextStyle(
+                    //                       fontSize: 10,
+                    //                       color: isMe
+                    //                           ? Colors.white70
+                    //                           : Colors.grey,
+                    //                     ),
+                    //                   ),
+                    //                   if (isMe) ...[
+                    //                     const SizedBox(width: 4),
+                    //                     buildMessageStatusIcon(message),
+                    //                   ],
+                    //                 ],
+                    //               ),
+                    //             ],
+                    //           ),
+                    //         ),
+                    //       ),
+                    //       if (isMe) const SizedBox(width: 8),
+                    //     ],
+                    //   ),
+                    // );
+                    // REPLACE the message bubble Container in your ListView.builder itemBuilder with this:
+                    Container(
                       margin: const EdgeInsets.symmetric(
                         vertical: 4,
                         horizontal: 8,
@@ -895,9 +979,9 @@ final  FocusNode _textFieldFocusNode = FocusNode(); // Add this as a class varia
                           ],
                           Flexible(
                             child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: message.type == 'image' ? 8 : 10,
+                                vertical: message.type == 'image' ? 4 : 10,
                               ),
                               decoration: BoxDecoration(
                                 color: isMe ? Colors.blue : Colors.grey[300],
@@ -906,14 +990,74 @@ final  FocusNode _textFieldFocusNode = FocusNode(); // Add this as a class varia
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    message.message,
-                                    style: TextStyle(
-                                      color: isMe
-                                          ? Colors.white
-                                          : Colors.black87,
+                                  // Image display
+                                  if (message.type == 'image' &&
+                                      message.imageUrl != null) ...[
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: GestureDetector(
+                                        onTap: () => showFullScreenImage(
+                                          message.imageUrl!,context
+                                        ),
+                                        child: Container(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 250,
+                                            maxHeight: 300,
+                                          ),
+                                          child: Image.network(
+                                            message.imageUrl!,
+                                            fit: BoxFit.cover,
+                                            loadingBuilder: (context, child, loadingProgress) {
+                                              if (loadingProgress == null)
+                                                return child;
+                                              return Container(
+                                                height: 200,
+                                                child: Center(
+                                                  child: CircularProgressIndicator(
+                                                    value:
+                                                        loadingProgress
+                                                                .expectedTotalBytes !=
+                                                            null
+                                                        ? loadingProgress
+                                                                  .cumulativeBytesLoaded /
+                                                              loadingProgress
+                                                                  .expectedTotalBytes!
+                                                        : null,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                            errorBuilder:
+                                                (context, error, stackTrace) {
+                                                  return Container(
+                                                    height: 200,
+                                                    color: Colors.grey[300],
+                                                    child: const Icon(
+                                                      Icons.broken_image,
+                                                      size: 50,
+                                                      color: Colors.grey,
+                                                    ),
+                                                  );
+                                                },
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    if (message.message.isNotEmpty)
+                                      const SizedBox(height: 8),
+                                  ],
+
+                                  // Text message (for regular messages or image captions)
+                                  if (message.message.isNotEmpty)
+                                    Text(
+                                      message.message,
+                                      style: TextStyle(
+                                        color: isMe
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                    ),
+
                                   const SizedBox(height: 4),
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -947,6 +1091,77 @@ final  FocusNode _textFieldFocusNode = FocusNode(); // Add this as a class varia
             ),
           ),
           // Message input area remains the same
+          // Container(
+          //   padding: const EdgeInsets.all(8),
+          //   decoration: BoxDecoration(
+          //     color: Colors.white,
+          //     boxShadow: [
+          //       BoxShadow(
+          //         color: Colors.grey.withOpacity(0.2),
+          //         spreadRadius: 1,
+          //         blurRadius: 3,
+          //         offset: const Offset(0, -1),
+          //       ),
+          //     ],
+          //   ),
+          //   child: Row(
+          //     children: [
+          //       Expanded(
+          //         child: TextField(
+          //           controller: _messageController,
+          //           focusNode: _textFieldFocusNode,
+          //           decoration: InputDecoration(
+          //             hintText: 'Type a message...',
+          //             border: OutlineInputBorder(
+          //               borderRadius: BorderRadius.circular(25),
+          //               borderSide: BorderSide.none,
+          //             ),
+          //             filled: true,
+          //             fillColor: Colors.grey[100],
+          //             contentPadding: const EdgeInsets.symmetric(
+          //               horizontal: 20,
+          //               vertical: 10,
+          //             ),
+          //           ),
+
+          //           maxLines: null,
+          //           onSubmitted: (value) => _sendMessage(),
+          //           onChanged: _handleTextChange,
+          //           onTap: _handleTextFieldFocus,
+          //           // maxLines: null,
+          //           // onSubmitted: (value) => _sendMessage(),
+          //           // ADD THESE TYPING HANDLERS
+          //           // onChanged: _handleTextChange,
+          //           // onTap: () => _handleTypingStart(),
+          //         ),
+          //         // TextField(
+          //         //   controller: _messageController,
+          //         //   decoration: InputDecoration(
+          //         //     hintText: 'Type a message...',
+          //         //     border: OutlineInputBorder(
+          //         //       borderRadius: BorderRadius.circular(25),
+          //         //       borderSide: BorderSide.none,
+          //         //     ),
+          //         //     filled: true,
+          //         //     fillColor: Colors.grey[100],
+          //         //     contentPadding: const EdgeInsets.symmetric(
+          //         //       horizontal: 20,
+          //         //       vertical: 10,
+          //         //     ),
+          //         //   ),
+          //         //   maxLines: null,
+          //         //   onSubmitted: (value) => _sendMessage(),
+          //         // ),
+          //       ),
+          //       const SizedBox(width: 8),
+          //       FloatingActionButton(
+          //         onPressed: _sendMessage,
+          //         mini: true,
+          //         child: const Icon(Icons.send),
+          //       ),
+          //     ],
+          //   ),
+          // ),
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -962,6 +1177,16 @@ final  FocusNode _textFieldFocusNode = FocusNode(); // Add this as a class varia
             ),
             child: Row(
               children: [
+                // Image picker button
+                IconButton(
+                  onPressed: _isUploadingImage
+                      ? null
+                      : () => _showImageOptions(),
+                  icon: Icon(
+                    Icons.image,
+                    color: _isUploadingImage ? Colors.grey : Colors.blue,
+                  ),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _messageController,
@@ -979,41 +1204,24 @@ final  FocusNode _textFieldFocusNode = FocusNode(); // Add this as a class varia
                         vertical: 10,
                       ),
                     ),
-
                     maxLines: null,
                     onSubmitted: (value) => _sendMessage(),
                     onChanged: _handleTextChange,
                     onTap: _handleTextFieldFocus,
-                    // maxLines: null,
-                    // onSubmitted: (value) => _sendMessage(),
-                    // ADD THESE TYPING HANDLERS
-                    // onChanged: _handleTextChange,
-                    // onTap: () => _handleTypingStart(),
                   ),
-                  // TextField(
-                  //   controller: _messageController,
-                  //   decoration: InputDecoration(
-                  //     hintText: 'Type a message...',
-                  //     border: OutlineInputBorder(
-                  //       borderRadius: BorderRadius.circular(25),
-                  //       borderSide: BorderSide.none,
-                  //     ),
-                  //     filled: true,
-                  //     fillColor: Colors.grey[100],
-                  //     contentPadding: const EdgeInsets.symmetric(
-                  //       horizontal: 20,
-                  //       vertical: 10,
-                  //     ),
-                  //   ),
-                  //   maxLines: null,
-                  //   onSubmitted: (value) => _sendMessage(),
-                  // ),
                 ),
                 const SizedBox(width: 8),
                 FloatingActionButton(
-                  onPressed: _sendMessage,
+                  onPressed: _isUploadingImage ? null : _sendMessage,
                   mini: true,
-                  child: const Icon(Icons.send),
+                  backgroundColor: _isUploadingImage ? Colors.grey : null,
+                  child: _isUploadingImage
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.send),
                 ),
               ],
             ),
@@ -1108,5 +1316,145 @@ final  FocusNode _textFieldFocusNode = FocusNode(); // Add this as a class varia
         }
       },
     );
+  }
+  // these methods is for image picker :
+
+  void _showImageOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take Photo'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from Gallery'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.cancel),
+              title: const Text('Cancel'),
+              onTap: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? pickedFile = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+
+      if (pickedFile != null) {
+        final File imageFile = File(pickedFile.path);
+        await _showImagePreview(imageFile);
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error picking image: $e')));
+    }
+  }
+
+  Future<void> _showImagePreview(File imageFile) async {
+    final TextEditingController captionController = TextEditingController();
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        contentPadding: const EdgeInsets.all(16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              constraints: const BoxConstraints(maxHeight: 300),
+              child: Image.file(imageFile, fit: BoxFit.contain),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: captionController,
+              decoration: const InputDecoration(
+                hintText: 'Add a caption (optional)',
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 3,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true) {
+      await _sendImageMessage(imageFile, captionController.text.trim());
+    }
+  }
+
+  Future<void> _sendImageMessage(File imageFile, String caption) async {
+    setState(() {
+      _isUploadingImage = true;
+    });
+
+    try {
+      final chatService = ref.read(chatServiceProvider);
+      final result = await chatService.sendImageWithUpload(
+        chatId: widget.chatId,
+        imageFile: imageFile,
+        caption: caption.isEmpty ? null : caption,
+      );
+
+      if (result == 'success') {
+        // Auto scroll to bottom after sending
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_scrollController.hasClients) {
+            _scrollController.animateTo(
+              0.0,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOut,
+            );
+          }
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to send image: $result')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error sending image: $e')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUploadingImage = false;
+        });
+      }
+    }
   }
 }
