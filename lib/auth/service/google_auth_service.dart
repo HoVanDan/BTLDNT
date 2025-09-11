@@ -98,6 +98,8 @@ class FirebaseServices {
               'lastSeen': FieldValue.serverTimestamp(),
             });
       }
+        // Uninitialize ZegoCloud before signing out
+      // await CallService.uninitializeZego();
       await _googleSignIn.signOut();
       await _auth.signOut();
     } catch (e) {
@@ -106,3 +108,4 @@ class FirebaseServices {
     }
   }
 }
+

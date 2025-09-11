@@ -9,6 +9,9 @@ class MessageModel {
   final String type;
   final Map<String, DateTime>? readBy;
   final String? imageUrl; // Add this field for image
+  final String? callType;
+  final String? callStatus;
+  final int? duration;
 
   MessageModel({
     required this.messageId,
@@ -19,44 +22,10 @@ class MessageModel {
     this.type = 'text',
     this.readBy,
     this.imageUrl,
+    this.callType,
+    this.callStatus,
+    this.duration,
   });
-
-  /// Factory to safely build from Firestore map
-  // factory MessageModel.fromMap(Map<String, dynamic> map) {
-  //   // --- Parse timestamp safely ---
-  //   DateTime? safeTimestamp;
-  //   if (map['timestamp'] is Timestamp) {
-  //     safeTimestamp = (map['timestamp'] as Timestamp).toDate();
-  //   } else if (map['timestamp'] is DateTime) {
-  //     safeTimestamp = map['timestamp'] as DateTime;
-  //   } else {
-  //     safeTimestamp = null; // ✅ leave null until Firestore fills it
-  //   }
-
-  //   // --- Parse readBy safely ---
-  //   Map<String, DateTime>? safeReadBy;
-  //   if (map['readBy'] != null && map['readBy'] is Map) {
-  //     safeReadBy = {};
-  //     (map['readBy'] as Map).forEach((key, value) {
-  //       if (value is Timestamp) {
-  //         safeReadBy![key] = value.toDate();
-  //       } else if (value is DateTime) {
-  //         safeReadBy![key] = value;
-  //       }
-  //     });
-  //   }
-
-  //   return MessageModel(
-  //     messageId: map['messageId'] ?? '',
-  //     senderId: map['senderId'] ?? '',
-  //     senderName: map['senderName'] ?? '',
-  //     message: map['message'] ?? '',
-  //     timestamp: safeTimestamp,
-  //     type: map['type'] ?? 'text',
-  //     readBy: safeReadBy,
-  //   );
-  // }
-  // In your MessageModel class, update the fromMap method:
 
   factory MessageModel.fromMap(Map<String, dynamic> map) {
     return MessageModel(
@@ -86,6 +55,9 @@ class MessageModel {
       ),
       type: map['type'] ?? 'user', // Add type field with default
       imageUrl: map['imageUrl'],
+      callType: map['callType'],
+      callStatus: map['callStatus'],
+      duration: map['duration'],
     );
   }
 
@@ -103,6 +75,9 @@ class MessageModel {
       'type': type,
       'imageUrl': imageUrl,
       'readBy': readBy?.map((k, v) => MapEntry(k, Timestamp.fromDate(v))),
+      if (callType != null) 'callType': callType,
+      if (callStatus != null) 'callStatus': callStatus,
+      if (duration != null) 'duration': duration,
     };
   }
 }

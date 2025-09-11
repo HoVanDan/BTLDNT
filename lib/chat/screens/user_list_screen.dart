@@ -22,7 +22,9 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
   }
 
   Future<void> _onRefresh() async {
+    // Clear friendship cache before refreshing
     ref.invalidate(usersProvider);
+
     ref.invalidate(requestsProvider);
 
     // Wait a bit for the providers to refresh

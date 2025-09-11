@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -10,8 +9,10 @@ import 'package:flutter_firebase_chat_app/chat/provider/provider.dart';
 import 'package:flutter_firebase_chat_app/chat/provider/user_status_provider.dart';
 import 'package:flutter_firebase_chat_app/chat/widgets/dot_indicator.dart';
 import 'package:flutter_firebase_chat_app/chat/widgets/image_full_screen.dart';
+import 'package:flutter_firebase_chat_app/chat/widgets/video_audio_call_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String chatId;
@@ -23,408 +24,17 @@ class ChatScreen extends ConsumerStatefulWidget {
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
 }
 
-// class _ChatScreenState extends ConsumerState<ChatScreen> {
-//   final TextEditingController _messageController = TextEditingController();
-//   final ScrollController _scrollController = ScrollController();
-//   final FirebaseFirestore _firestore = FirebaseFirestore.instance; // ADD THIS
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     // FIXED: Mark messages as read when chat opens
-//     WidgetsBinding.instance.addPostFrameCallback((_) {
-//       _markAsRead();
-//     });
-//   }
-
-//   // NEW: Mark messages as read
-//   Future<void> _markAsRead() async {
-//     final chatService = ref.read(chatServiceProvider);
-//     await chatService.markMessagesAsRead(widget.chatId);
-//   }
-
-//   @override
-//   void dispose() {
-//     _messageController.dispose();
-//     _scrollController.dispose();
-//     super.dispose();
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     final chatService = ref.read(chatServiceProvider);
-
-//     return Scaffold(
-//       appBar: AppBar(
-//         title: Consumer(
-//           builder: (context, ref, _) {
-//             final statusAsync = ref.watch(
-//               userStatusProvider(widget.otherUser.uid),
-//             );
-
-//             return statusAsync.when(
-//               data: (isOnline) => Row(
-//                 children: [
-//                   CircleAvatar(
-//                     radius: 16,
-//                     backgroundImage: widget.otherUser.photoURL != null
-//                         ? NetworkImage(widget.otherUser.photoURL!)
-//                         : null,
-//                     child: widget.otherUser.photoURL == null
-//                         ? Text(
-//                             widget.otherUser.name[0].toUpperCase(),
-//                             style: const TextStyle(fontSize: 14),
-//                           )
-//                         : null,
-//                   ),
-//                   const SizedBox(width: 12),
-//                   Expanded(
-//                     child: Column(
-//                       crossAxisAlignment: CrossAxisAlignment.start,
-//                       children: [
-//                         Text(
-//                           widget.otherUser.name,
-//                           style: const TextStyle(fontSize: 16),
-//                         ),
-//                         if (isOnline)
-//                           const Text(
-//                             'Online',
-//                             style: TextStyle(fontSize: 12, color: Colors.green),
-//                           ),
-//                       ],
-//                     ),
-//                   ),
-//                 ],
-//               ),
-//               loading: () => Text(widget.otherUser.name),
-//               error: (_, __) => Text(widget.otherUser.name),
-//             );
-//           },
-//         ),
-
-//         actions: [
-//           PopupMenuButton<String>(
-//             onSelected: (value) async {
-//               if (value == 'unfriend') {
-//                 final result = await showDialog<bool>(
-//                   context: context,
-//                   builder: (context) => AlertDialog(
-//                     title: const Text('Unfriend User'),
-//                     content: Text(
-//                       'Are you sure you want to unfriend ${widget.otherUser.name}?',
-//                     ),
-//                     actions: [
-//                       TextButton(
-//                         onPressed: () => Navigator.pop(context, false),
-//                         child: const Text('Cancel'),
-//                       ),
-//                       TextButton(
-//                         onPressed: () => Navigator.pop(context, true),
-//                         child: const Text('Unfriend'),
-//                       ),
-//                     ],
-//                   ),
-//                 );
-
-//                 if (result == true) {
-//                   final unfriendResult = await chatService.unfriendUser(
-//                     widget.chatId,
-//                     widget.otherUser.uid,
-//                   );
-
-//                   if (unfriendResult == 'success') {
-//                     Navigator.pop(context);
-//                     ScaffoldMessenger.of(context).showSnackBar(
-//                       const SnackBar(content: Text('User unfriended')),
-//                     );
-//                   }
-//                 }
-//               }
-//             },
-//             itemBuilder: (context) => [
-//               const PopupMenuItem(value: 'unfriend', child: Text('Unfriend')),
-//             ],
-//           ),
-//         ],
-//       ),
-//       body: Column(
-//         children: [
-//           Expanded(
-//             child: StreamBuilder<List<MessageModel>>(
-//               stream: chatService.getChatMessages(widget.chatId),
-//               builder: (context, snapshot) {
-//                 if (snapshot.connectionState == ConnectionState.waiting) {
-//                   return const Center(child: CircularProgressIndicator());
-//                 }
-
-//                 if (snapshot.hasError) {
-//                   return Center(child: Text('Error: ${snapshot.error}'));
-//                 }
-
-//                 // ADD THIS: Mark as read when new messages arrive
-//                 if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-//                   WidgetsBinding.instance.addPostFrameCallback((_) {
-//                     _markAsRead();
-//                   });
-//                 }
-//                 final messages = snapshot.data ?? [];
-
-//                 if (messages.isEmpty) {
-//                   return const Center(
-//                     child: Text(
-//                       'No messages yet. Start the conversation!',
-//                       style: TextStyle(color: Colors.grey),
-//                     ),
-//                   );
-//                 }
-
-//                 return ListView.builder(
-//                   controller: _scrollController,
-//                   reverse: true,
-//                   itemCount: messages.length,
-//                   itemBuilder: (context, index) {
-//                     final message = messages[index];
-//                     final isMe =
-//                         message.senderId ==
-//                         FirebaseAuth.instance.currentUser!.uid;
-//                     final isSystem = message.type == 'system';
-
-//                     if (isSystem) {
-//                       return Container(
-//                         margin: const EdgeInsets.symmetric(
-//                           vertical: 8,
-//                           horizontal: 16,
-//                         ),
-//                         padding: const EdgeInsets.all(12),
-//                         decoration: BoxDecoration(
-//                           color: Colors.grey[200],
-//                           borderRadius: BorderRadius.circular(8),
-//                         ),
-//                         child: Text(
-//                           message.message,
-//                           textAlign: TextAlign.center,
-//                           style: const TextStyle(
-//                             fontStyle: FontStyle.italic,
-//                             color: Colors.grey,
-//                           ),
-//                         ),
-//                       );
-//                     }
-
-//                     return Container(
-//                       margin: const EdgeInsets.symmetric(
-//                         vertical: 4,
-//                         horizontal: 8,
-//                       ),
-//                       child: Row(
-//                         mainAxisAlignment: isMe
-//                             ? MainAxisAlignment.end
-//                             : MainAxisAlignment.start,
-//                         children: [
-//                           if (!isMe) ...[
-//                             CircleAvatar(
-//                               radius: 16,
-//                               backgroundImage: widget.otherUser.photoURL != null
-//                                   ? NetworkImage(widget.otherUser.photoURL!)
-//                                   : null,
-//                               child: widget.otherUser.photoURL == null
-//                                   ? Text(
-//                                       widget.otherUser.name[0].toUpperCase(),
-//                                       style: const TextStyle(fontSize: 12),
-//                                     )
-//                                   : null,
-//                             ),
-//                             const SizedBox(width: 8),
-//                           ],
-//                           Flexible(
-//                             child: Container(
-//                               padding: const EdgeInsets.symmetric(
-//                                 horizontal: 16,
-//                                 vertical: 10,
-//                               ),
-//                               decoration: BoxDecoration(
-//                                 color: isMe ? Colors.blue : Colors.grey[300],
-//                                 borderRadius: BorderRadius.circular(20),
-//                               ),
-//                               child: Column(
-//                                 crossAxisAlignment: CrossAxisAlignment.start,
-//                                 children: [
-//                                   Text(
-//                                     message.message,
-//                                     style: TextStyle(
-//                                       color: isMe
-//                                           ? Colors.white
-//                                           : Colors.black87,
-//                                     ),
-//                                   ),
-//                                   const SizedBox(height: 4),
-//                                   Row(
-//                                     mainAxisSize: MainAxisSize.min,
-//                                     children: [
-//                                       Text(
-//                                         _formatMessageTime(message.timestamp),
-//                                         style: TextStyle(
-//                                           fontSize: 10,
-//                                           color: isMe
-//                                               ? Colors.white70
-//                                               : Colors.grey,
-//                                         ),
-//                                       ),
-//                                       if (isMe) ...[
-//                                         const SizedBox(width: 4),
-//                                         buildMessageStatusIcon(message),
-//                                       ],
-//                                     ],
-//                                   ),
-//                                 ],
-//                               ),
-//                             ),
-//                           ),
-//                           if (isMe) const SizedBox(width: 8),
-//                         ],
-//                       ),
-//                     );
-//                   },
-//                 );
-//               },
-//             ),
-//           ),
-//           Container(
-//             padding: const EdgeInsets.all(8),
-//             decoration: BoxDecoration(
-//               color: Colors.white,
-//               boxShadow: [
-//                 BoxShadow(
-//                   color: Colors.grey.withOpacity(0.2),
-//                   spreadRadius: 1,
-//                   blurRadius: 3,
-//                   offset: const Offset(0, -1),
-//                 ),
-//               ],
-//             ),
-//             child: Row(
-//               children: [
-//                 Expanded(
-//                   child: TextField(
-//                     controller: _messageController,
-//                     decoration: InputDecoration(
-//                       hintText: 'Type a message...',
-//                       border: OutlineInputBorder(
-//                         borderRadius: BorderRadius.circular(25),
-//                         borderSide: BorderSide.none,
-//                       ),
-//                       filled: true,
-//                       fillColor: Colors.grey[100],
-//                       contentPadding: const EdgeInsets.symmetric(
-//                         horizontal: 20,
-//                         vertical: 10,
-//                       ),
-//                     ),
-//                     maxLines: null,
-//                     onSubmitted: (value) => _sendMessage(),
-//                   ),
-//                 ),
-//                 const SizedBox(width: 8),
-//                 FloatingActionButton(
-//                   onPressed: _sendMessage,
-//                   mini: true,
-//                   child: const Icon(Icons.send),
-//                 ),
-//               ],
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-
-//   Future<void> _sendMessage() async {
-//     final message = _messageController.text.trim();
-//     if (message.isEmpty) return;
-
-//     _messageController.clear();
-
-//     final chatService = ref.read(chatServiceProvider);
-//     final result = await chatService.sendMessage(
-//       chatId: widget.chatId,
-//       message: message,
-//     );
-
-//     if (result != 'success') {
-//       ScaffoldMessenger.of(context).showSnackBar(
-//         SnackBar(content: Text('Failed to send message: $result')),
-//       );
-//     }
-//   }
-//   String _formatMessageTime(DateTime? time) {
-//     if (time == null) {
-//       return "…"; // placeholder until Firestore fills it
-//     }
-
-//     final now = DateTime.now();
-//     final today = DateTime(now.year, now.month, now.day);
-//     final messageDate = DateTime(time.year, time.month, time.day);
-
-//     if (messageDate == today) {
-//       // Show only time (HH:mm) if today
-//       return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-//     } else {
-//       // Show DD/MM HH:mm if not today
-//       return '${time.day}/${time.month} ${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-//     }
-//   }
-
-//   Widget buildMessageStatusIcon(MessageModel message) {
-//     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-
-//     if (message.senderId != currentUserId) {
-//       return const SizedBox();
-//     }
-//     return StreamBuilder<DocumentSnapshot>(
-//       stream: _firestore
-//           .collection('users')
-//           .doc(widget.otherUser.uid)
-//           .snapshots(),
-//       builder: (context, userSnapshot) {
-//         bool isReceiverOnline = false;
-
-//         if (userSnapshot.hasData && userSnapshot.data!.exists) {
-//           final userData = userSnapshot.data!.data() as Map<String, dynamic>;
-//           isReceiverOnline = userData['isOnline'] ?? false;
-//         }
-//         final isMessageRead =
-//             message.readBy?.containsKey(widget.otherUser.uid) ?? false;
-
-//         // FIXED LOGIC: Prioritize read status over online status
-//         if (isMessageRead) {
-//           // Case 3: Message is read - always show green (regardless of current online status)
-//           return const Icon(Icons.done_all, size: 16, color: Colors.green);
-//         } else if (isReceiverOnline) {
-//           // Case 2: Receiver online but message not read - double black tick
-//           return const Icon(Icons.done_all, size: 16, color: Colors.black54);
-//         } else {
-//           // Case 1: Receiver offline and message not read - single black tick
-//           return const Icon(Icons.check, size: 16, color: Colors.black54);
-//         }
-//       },
-//     );
-//   }
-// }
-
-// In your ChatScreen class, replace the initState and build methods:
-
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  bool _hasMarkedAsRead = false; // Add this flag
+  // bool _hasMarkedAsRead = false; // Add this flag
   final ImagePicker _imagePicker = ImagePicker();
   bool _isUploadingImage = false;
 
   @override
   void initState() {
     super.initState();
-    // Remove the immediate mark as read - let it happen when messages load
     // / Add focus listener
     _textFieldFocusNode.addListener(() {
       if (_textFieldFocusNode.hasFocus) {
@@ -435,113 +45,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
-  // Update this method to prevent excessive calls
+  Timer? _readStatusTimer;
+  List<String> _unreadMessageIds = [];
+
   Future<void> _markAsRead() async {
-    if (_hasMarkedAsRead) return; // Prevent multiple calls
-
-    final chatService = ref.read(chatServiceProvider);
-    await chatService.markMessagesAsRead(widget.chatId);
-    _hasMarkedAsRead = true;
-
-    // Reset flag after a delay to allow for new messages
-    Future.delayed(const Duration(seconds: 1), () {
-      if (mounted) _hasMarkedAsRead = false;
+    _readStatusTimer?.cancel();
+    _readStatusTimer = Timer(const Duration(milliseconds: 500), () async {
+      final chatService = ref.read(chatServiceProvider);
+      await chatService.markMessagesAsRead(widget.chatId);
+      _unreadMessageIds.clear();
     });
   }
-  // ADD THESE METHODS TO YOUR _ChatScreenState class:
-
-  // Timer? _typingTimer;
-  // bool _isCurrentlyTyping = false;
-
-  // void _handleTextChange(String text) {
-  //   if (text.trim().isNotEmpty) {
-  //     _handleTypingStart();
-  //   } else {
-  //     _handleTypingStop();
-  //   }
-  // }
-
-  // void _handleTypingStart() {
-  //   if (!_isCurrentlyTyping) {
-  //     _isCurrentlyTyping = true;
-  //     ref.read(typingProvider(widget.chatId).notifier).setTyping(true);
-  //   }
-
-  //   // Reset the timer
-  //   _typingTimer?.cancel();
-  //   _typingTimer = Timer(const Duration(seconds: 2), () {
-  //     _handleTypingStop();
-  //   });
-  // }
-
-  // void _handleTypingStop() {
-  //   if (_isCurrentlyTyping) {
-  //     _isCurrentlyTyping = false;
-  //     ref.read(typingProvider(widget.chatId).notifier).setTyping(false);
-  //   }
-  //   _typingTimer?.cancel();
-  // }
-
-  // // UPDATE your existing _sendMessage method to include typing stop:
-  // Future<void> _sendMessage() async {
-  //   final message = _messageController.text.trim();
-  //   if (message.isEmpty) return;
-
-  //   _messageController.clear();
-
-  //   // Stop typing when message is sent
-  //   _handleTypingStop();
-
-  //   // Reset the flag to allow marking as read for responses
-  //   _hasMarkedAsRead = false;
-
-  //   final chatService = ref.read(chatServiceProvider);
-  //   final result = await chatService.sendMessage(
-  //     chatId: widget.chatId,
-  //     message: message,
-  //   );
-
-  //   if (result != 'success') {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(content: Text('Failed to send message: $result')),
-  //     );
-  //   }
-
-  //   // Auto scroll to bottom after sending
-  //   WidgetsBinding.instance.addPostFrameCallback((_) {
-  //     if (_scrollController.hasClients) {
-  //       _scrollController.animateTo(
-  //         0.0,
-  //         duration: const Duration(milliseconds: 300),
-  //         curve: Curves.easeOut,
-  //       );
-  //     }
-  //   });
-  // }
-
-  // // UPDATE your dispose method to include timer cleanup:
-  // @override
-  // void dispose() {
-  //   _messageController.dispose();
-  //   _scrollController.dispose();
-  //   _typingTimer?.cancel();
-  //   // Stop typing when leaving chat
-  //   if (_isCurrentlyTyping) {
-  //     ref.read(typingProvider(widget.chatId).notifier).setTyping(false);
-  //   }
-  //   super.dispose();
-  // }
-  // REPLACE your typing handler methods in _ChatScreenState with these:
 
   Timer? _typingTimer;
   bool _isCurrentlyTyping = false;
   bool _isTextFieldFocused = false;
+  Timer? _typingDebounceTimer;
 
   void _handleTextChange(String text) {
-    // Only start typing if text field is focused and has content
-    if (_isTextFieldFocused && text.trim().isNotEmpty) {
-      _handleTypingStart();
-    } else if (text.trim().isEmpty) {
+    // Cancel previous timer
+    _typingDebounceTimer?.cancel();
+
+    if (text.trim().isNotEmpty && _isTextFieldFocused) {
+      if (!_isCurrentlyTyping) {
+        _isCurrentlyTyping = true;
+        ref.read(typingProvider(widget.chatId).notifier).setTyping(true);
+      }
+
+      // Set timer to stop typing after 2 seconds of no typing
+      _typingDebounceTimer = Timer(const Duration(seconds: 2), () {
+        _handleTypingStop();
+      });
+    } else {
       _handleTypingStop();
     }
   }
@@ -588,7 +123,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _handleTypingStop();
 
     // Reset the flag to allow marking as read for responses
-    _hasMarkedAsRead = false;
+    // _hasMarkedAsRead = false;
 
     final chatService = ref.read(chatServiceProvider);
     final result = await chatService.sendMessage(
@@ -614,13 +149,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
-  // UPDATE your dispose method to include focus node disposal:
   @override
   void dispose() {
     _messageController.dispose();
     _scrollController.dispose();
     _textFieldFocusNode.dispose(); // Add this
     _typingTimer?.cancel();
+    _readStatusTimer?.cancel(); // Add this
     // Stop typing when leaving chat
     if (_isCurrentlyTyping) {
       ref.read(typingProvider(widget.chatId).notifier).setTyping(false);
@@ -683,14 +218,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               ),
                               SizedBox(width: 4),
                               ThreeDots(),
-                              // SizedBox(
-                              //   width: 12,
-                              //   height: 12,
-                              //   child: CircularProgressIndicator(
-                              //     strokeWidth: 1.5,
-                              //     color: Colors.blue[600],
-                              //   ),
-                              // ),
                             ],
                           )
                         else if (isOnline)
@@ -708,52 +235,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             );
           },
         ),
-        // title: Consumer(
-        //   builder: (context, ref, _) {
-        //     final statusAsync = ref.watch(
-        //       userStatusProvider(widget.otherUser.uid),
-        //     );
-
-        //     return statusAsync.when(
-        //       data: (isOnline) => Row(
-        //         children: [
-        //           CircleAvatar(
-        //             radius: 16,
-        //             backgroundImage: widget.otherUser.photoURL != null
-        //                 ? NetworkImage(widget.otherUser.photoURL!)
-        //                 : null,
-        //             child: widget.otherUser.photoURL == null
-        //                 ? Text(
-        //                     widget.otherUser.name[0].toUpperCase(),
-        //                     style: const TextStyle(fontSize: 14),
-        //                   )
-        //                 : null,
-        //           ),
-        //           const SizedBox(width: 12),
-        //           Expanded(
-        //             child: Column(
-        //               crossAxisAlignment: CrossAxisAlignment.start,
-        //               children: [
-        //                 Text(
-        //                   widget.otherUser.name,
-        //                   style: const TextStyle(fontSize: 16),
-        //                 ),
-        //                 if (isOnline)
-        //                   const Text(
-        //                     'Online',
-        //                     style: TextStyle(fontSize: 12, color: Colors.green),
-        //                   ),
-        //               ],
-        //             ),
-        //           ),
-        //         ],
-        //       ),
-        //       loading: () => Text(widget.otherUser.name),
-        //       error: (_, __) => Text(widget.otherUser.name),
-        //     );
-        //   },
-        // ),
+        // In your AppBar actions:
         actions: [
+          // actionButton(false, widget.otherUser.uid, widget.otherUser.name),
+          //   // Video call button
+          // actionButton(true, widget.otherUser.uid, widget.otherUser.name),
+          actionButton(
+            false,
+            widget.otherUser.uid,
+            widget.otherUser.name,
+            widget.chatId,
+            ref,
+          ),
+          actionButton(
+            true,
+            widget.otherUser.uid,
+            widget.otherUser.name,
+            widget.chatId,
+            ref,
+          ),
+
+          // Video call button
           PopupMenuButton<String>(
             onSelected: (value) async {
               if (value == 'unfriend') {
@@ -778,10 +280,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 );
 
                 if (result == true) {
-                  final unfriendResult = await chatService.unfriendUser(
-                    widget.chatId,
-                    widget.otherUser.uid,
-                  );
+                  final unfriendResult = await ref
+                      .read(chatServiceProvider)
+                      .unfriendUser(widget.chatId, widget.otherUser.uid);
 
                   if (unfriendResult == 'success') {
                     Navigator.pop(context);
@@ -813,19 +314,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 }
 
                 final messages = snapshot.data ?? [];
-
-                // FIXED: Only mark as read once when messages first load and when new unread messages arrive
-                if (snapshot.hasData &&
-                    messages.isNotEmpty &&
-                    !_hasMarkedAsRead) {
+                if (snapshot.hasData && messages.isNotEmpty) {
+                  final currentUserId = FirebaseAuth.instance.currentUser!.uid;
                   final hasUnreadMessages = messages.any(
                     (msg) =>
-                        msg.senderId !=
-                            FirebaseAuth.instance.currentUser!.uid &&
-                        !(msg.readBy?.containsKey(
-                              FirebaseAuth.instance.currentUser!.uid,
-                            ) ??
-                            false),
+                        msg.senderId != currentUserId &&
+                        !(msg.readBy?.containsKey(currentUserId) ?? false),
                   );
 
                   if (hasUnreadMessages) {
@@ -876,83 +370,105 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                       );
                     }
+                    
+                    if (message.type == 'call') {
+                      final isVideo = message.callType == 'video';
+                      final isMissed = message.callStatus == 'missed';
+                      final isMe =
+                          message.senderId ==
+                          FirebaseAuth.instance.currentUser!.uid;
 
-                    return
-                    // Container(
-                    //   margin: const EdgeInsets.symmetric(
-                    //     vertical: 4,
-                    //     horizontal: 8,
-                    //   ),
-                    //   child: Row(
-                    //     mainAxisAlignment: isMe
-                    //         ? MainAxisAlignment.end
-                    //         : MainAxisAlignment.start,
-                    //     children: [
-                    //       if (!isMe) ...[
-                    //         CircleAvatar(
-                    //           radius: 16,
-                    //           backgroundImage: widget.otherUser.photoURL != null
-                    //               ? NetworkImage(widget.otherUser.photoURL!)
-                    //               : null,
-                    //           child: widget.otherUser.photoURL == null
-                    //               ? Text(
-                    //                   widget.otherUser.name[0].toUpperCase(),
-                    //                   style: const TextStyle(fontSize: 12),
-                    //                 )
-                    //               : null,
-                    //         ),
-                    //         const SizedBox(width: 8),
-                    //       ],
-                    //       Flexible(
-                    //         child: Container(
-                    //           padding: const EdgeInsets.symmetric(
-                    //             horizontal: 16,
-                    //             vertical: 10,
-                    //           ),
-                    //           decoration: BoxDecoration(
-                    //             color: isMe ? Colors.blue : Colors.grey[300],
-                    //             borderRadius: BorderRadius.circular(20),
-                    //           ),
-                    //           child: Column(
-                    //             crossAxisAlignment: CrossAxisAlignment.start,
-                    //             children: [
-                    //               Text(
-                    //                 message.message,
-                    //                 style: TextStyle(
-                    //                   color: isMe
-                    //                       ? Colors.white
-                    //                       : Colors.black87,
-                    //                 ),
-                    //               ),
-                    //               const SizedBox(height: 4),
-                    //               Row(
-                    //                 mainAxisSize: MainAxisSize.min,
-                    //                 children: [
-                    //                   Text(
-                    //                     _formatMessageTime(message.timestamp),
-                    //                     style: TextStyle(
-                    //                       fontSize: 10,
-                    //                       color: isMe
-                    //                           ? Colors.white70
-                    //                           : Colors.grey,
-                    //                     ),
-                    //                   ),
-                    //                   if (isMe) ...[
-                    //                     const SizedBox(width: 4),
-                    //                     buildMessageStatusIcon(message),
-                    //                   ],
-                    //                 ],
-                    //               ),
-                    //             ],
-                    //           ),
-                    //         ),
-                    //       ),
-                    //       if (isMe) const SizedBox(width: 8),
-                    //     ],
-                    //   ),
-                    // );
-                    // REPLACE the message bubble Container in your ListView.builder itemBuilder with this:
-                    Container(
+                      return Container(
+                        margin: const EdgeInsets.symmetric(
+                          vertical: 4,
+                          horizontal: 8,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: isMe
+                              ? MainAxisAlignment.end
+                              : MainAxisAlignment.start,
+                          children: [
+                            if (!isMe) ...[
+                              CircleAvatar(
+                                radius: 16,
+                                backgroundImage:
+                                    widget.otherUser.photoURL != null
+                                    ? NetworkImage(widget.otherUser.photoURL!)
+                                    : null,
+                                child: widget.otherUser.photoURL == null
+                                    ? Text(
+                                        widget.otherUser.name[0].toUpperCase(),
+                                        style: const TextStyle(fontSize: 12),
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isMissed
+                                    ? Colors.red.withOpacity(0.1)
+                                    : Colors.green.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(15),
+                                border: Border.all(
+                                  color: isMissed ? Colors.red : Colors.green,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isVideo ? Icons.videocam : Icons.call,
+                                    color: isMissed ? Colors.red : Colors.green,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isMissed
+                                            ? (isMe
+                                                  ? 'Call not answered'
+                                                  : 'Missed call')
+                                            : '${isVideo ? 'Video' : 'Audio'} call',
+                                        style: TextStyle(
+                                          color: isMissed
+                                              ? Colors.red
+                                              : Colors.green,
+                                          fontWeight: FontWeight.w500,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      Text(
+                                        _formatMessageTime(message.timestamp),
+                                        style: TextStyle(
+                                          color:
+                                              (isMissed
+                                                      ? Colors.red
+                                                      : Colors.green)
+                                                  .withOpacity(0.7),
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (isMe) const SizedBox(width: 8),
+                          ],
+                        ),
+                      );
+                    }
+                    // In your itemBuilder, add this condition for call messages:
+                    return Container(
                       margin: const EdgeInsets.symmetric(
                         vertical: 4,
                         horizontal: 8,
@@ -997,7 +513,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                       borderRadius: BorderRadius.circular(16),
                                       child: GestureDetector(
                                         onTap: () => showFullScreenImage(
-                                          message.imageUrl!,context
+                                          message.imageUrl!,
+                                          context,
                                         ),
                                         child: Container(
                                           constraints: const BoxConstraints(
@@ -1090,78 +607,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               },
             ),
           ),
-          // Message input area remains the same
-          // Container(
-          //   padding: const EdgeInsets.all(8),
-          //   decoration: BoxDecoration(
-          //     color: Colors.white,
-          //     boxShadow: [
-          //       BoxShadow(
-          //         color: Colors.grey.withOpacity(0.2),
-          //         spreadRadius: 1,
-          //         blurRadius: 3,
-          //         offset: const Offset(0, -1),
-          //       ),
-          //     ],
-          //   ),
-          //   child: Row(
-          //     children: [
-          //       Expanded(
-          //         child: TextField(
-          //           controller: _messageController,
-          //           focusNode: _textFieldFocusNode,
-          //           decoration: InputDecoration(
-          //             hintText: 'Type a message...',
-          //             border: OutlineInputBorder(
-          //               borderRadius: BorderRadius.circular(25),
-          //               borderSide: BorderSide.none,
-          //             ),
-          //             filled: true,
-          //             fillColor: Colors.grey[100],
-          //             contentPadding: const EdgeInsets.symmetric(
-          //               horizontal: 20,
-          //               vertical: 10,
-          //             ),
-          //           ),
-
-          //           maxLines: null,
-          //           onSubmitted: (value) => _sendMessage(),
-          //           onChanged: _handleTextChange,
-          //           onTap: _handleTextFieldFocus,
-          //           // maxLines: null,
-          //           // onSubmitted: (value) => _sendMessage(),
-          //           // ADD THESE TYPING HANDLERS
-          //           // onChanged: _handleTextChange,
-          //           // onTap: () => _handleTypingStart(),
-          //         ),
-          //         // TextField(
-          //         //   controller: _messageController,
-          //         //   decoration: InputDecoration(
-          //         //     hintText: 'Type a message...',
-          //         //     border: OutlineInputBorder(
-          //         //       borderRadius: BorderRadius.circular(25),
-          //         //       borderSide: BorderSide.none,
-          //         //     ),
-          //         //     filled: true,
-          //         //     fillColor: Colors.grey[100],
-          //         //     contentPadding: const EdgeInsets.symmetric(
-          //         //       horizontal: 20,
-          //         //       vertical: 10,
-          //         //     ),
-          //         //   ),
-          //         //   maxLines: null,
-          //         //   onSubmitted: (value) => _sendMessage(),
-          //         // ),
-          //       ),
-          //       const SizedBox(width: 8),
-          //       FloatingActionButton(
-          //         onPressed: _sendMessage,
-          //         mini: true,
-          //         child: const Icon(Icons.send),
-          //       ),
-          //     ],
-          //   ),
-          // ),
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -1231,40 +676,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  // Update the _sendMessage method
-  // Future<void> _sendMessage() async {
-  //   final message = _messageController.text.trim();
-  //   if (message.isEmpty) return;
-
-  //   _messageController.clear();
-
-  //   // Reset the flag to allow marking as read for responses
-  //   _hasMarkedAsRead = false;
-
-  //   final chatService = ref.read(chatServiceProvider);
-  //   final result = await chatService.sendMessage(
-  //     chatId: widget.chatId,
-  //     message: message,
-  //   );
-
-  //   if (result != 'success') {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(content: Text('Failed to send message: $result')),
-  //     );
-  //   }
-
-  //   // Auto scroll to bottom after sending
-  //   WidgetsBinding.instance.addPostFrameCallback((_) {
-  //     if (_scrollController.hasClients) {
-  //       _scrollController.animateTo(
-  //         0.0,
-  //         duration: const Duration(milliseconds: 300),
-  //         curve: Curves.easeOut,
-  //       );
-  //     }
-  //   });
-  // }
-
   // Keep your existing helper methods
   String _formatMessageTime(DateTime? time) {
     if (time == null) {
@@ -1304,6 +715,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           isReceiverOnline = userData['isOnline'] ?? false;
         }
 
+        // FIX: Check if OTHER USER has read the message (when they're the receiver)
         final isMessageRead =
             message.readBy?.containsKey(widget.otherUser.uid) ?? false;
 
@@ -1317,6 +729,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       },
     );
   }
+
   // these methods is for image picker :
 
   void _showImageOptions() {
@@ -1351,6 +764,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ),
       ),
     );
+  }
+
+  // Add this helper to ChatScreen:
+  String _formatDuration(int seconds) {
+    final minutes = seconds ~/ 60;
+    final secs = seconds % 60;
+    return '${minutes}:${secs.toString().padLeft(2, '0')}';
   }
 
   Future<void> _pickImage(ImageSource source) async {

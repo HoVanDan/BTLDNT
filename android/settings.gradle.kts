@@ -14,6 +14,8 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
+        maven { url = uri("https://maven.zego.im") }   // ✅ Kotlin DSL
+        maven { url = uri("https://www.jitpack.io") }  // ✅ Kotlin DSL
     }
 }
 

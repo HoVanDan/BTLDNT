@@ -285,13 +285,11 @@ class UsersNotifier extends StateNotifier<AsyncValue<List<UserModel>>> {
 
   void _init() {
     _subscription?.cancel();
-
     _subscription = _chatService.getAllUsers().listen(
       (users) => state = AsyncValue.data(users),
       onError: (e, st) => state = AsyncValue.error(e, st),
     );
   }
-
   void refresh() => _init();
 
   @override
@@ -425,41 +423,6 @@ final autoRefreshProvider = Provider<void>((ref) {
     });
   });
 });
-
-// ADD THIS TO YOUR provider.dart file
-
-// -------------------- TYPING INDICATOR --------------------
-// class TypingNotifier extends StateNotifier<Map<String, bool>> {
-//   final ChatService _chatService;
-//   StreamSubscription<DocumentSnapshot>? _subscription;
-//   final String chatId;
-
-//   TypingNotifier(this._chatService, this.chatId) : super({}) {
-//     _listenToTypingStatus();
-//   }
-
-//   void _listenToTypingStatus() {
-//     _subscription?.cancel();
-//     _subscription = _chatService // error:  A value of type StreamSubscription<Map <String, bool>> can't be assigned to a variable of type  StreamSubscription<DocumentSnapshot<Object?>>?
-//         .getTypingStatus(chatId)
-//         .listen(
-//           (typingData) => state = Map<String, bool>.from(typingData),
-//           onError: (e) => state = {},
-//         );
-//   }
-
-//   Future<void> setTyping(bool isTyping) async {
-//     await _chatService.setTypingStatus(chatId, isTyping);
-//   }
-
-//   @override
-//   void dispose() {
-//     _subscription?.cancel();
-//     super.dispose();
-//   }
-// }
-// ADD THIS TO YOUR provider.dart file
-
 // -------------------- TYPING INDICATOR --------------------
 class TypingNotifier extends StateNotifier<Map<String, bool>> {
   final ChatService _chatService;
@@ -499,3 +462,5 @@ final typingProvider =
       final service = ref.watch(chatServiceProvider);
       return TypingNotifier(service, chatId);
     });
+
+    

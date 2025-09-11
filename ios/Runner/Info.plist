@@ -28,6 +28,11 @@
 		<key>NSCameraUsageDescription</key>
 		<string>To Pick The Image</string>
 		<!-- End of image picker setup -->
+		<!-- Permissions for camera and microphone - required for video calls -->
+		<key>NSCameraUsageDescription</key>
+		<string>We require camera access to connect</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>We require microphone access to connect</string>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
