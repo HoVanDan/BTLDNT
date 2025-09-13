@@ -5,10 +5,10 @@ import 'package:flutter_firebase_chat_app/auth/screen/signup_screen.dart';
 import 'package:flutter_firebase_chat_app/auth/service/auth_provider.dart';
 import 'package:flutter_firebase_chat_app/auth/service/auth_service.dart';
 import 'package:flutter_firebase_chat_app/chat/screens/app_home_screen.dart';
+import 'package:flutter_firebase_chat_app/core/utils/utils.dart';
 import 'package:flutter_firebase_chat_app/my_button.dart';
 import 'package:flutter_firebase_chat_app/route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 
 class UserLoginScreen extends ConsumerWidget {
   const UserLoginScreen({super.key});
@@ -29,8 +29,17 @@ class UserLoginScreen extends ConsumerWidget {
       if (res == "success") {
         NavigationHelper.pushReplacement(context, MainHomeScreen());
         // mySnackBar(message: "Successful Login.", context: context);
+        showAppSnackbar(
+          context: context,
+          type: SnackbarType.success,
+          description: "Successful Login",
+        );
       } else {
-        // mySnackBar(message: res, context: context);
+           showAppSnackbar(
+          context: context,
+          type: SnackbarType.error,
+          description: res,
+        );
       }
     }
 
@@ -39,21 +48,11 @@ class UserLoginScreen extends ConsumerWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            Container(
-              height: height / 2.3,
+            SizedBox(
+              height: height / 2.1,
               width: double.maxFinite,
-              decoration: BoxDecoration(
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 15,
-                    spreadRadius: 20,
-                  ),
-                ],
-              ),
-              child: Image.asset("assets/3810505.jpg", fit: BoxFit.cover),
+              child: Image.asset("assets/2752392.jpg", fit: BoxFit.cover),
             ),
-            SizedBox(height: 20),
             Padding(
               padding: EdgeInsets.all(15),
               child: Column(

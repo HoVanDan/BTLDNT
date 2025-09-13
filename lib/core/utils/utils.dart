@@ -12,7 +12,7 @@ void showAppSnackbar({
   switch (type) {
     case SnackbarType.success:
       CherryToast.success(
-        toastDuration: Duration(milliseconds: 2000),
+        toastDuration: Duration(milliseconds: 2500),
         height: 70,
         toastPosition: Position.top,
         shadowColor: Colors.white,
@@ -33,7 +33,7 @@ void showAppSnackbar({
 
     case SnackbarType.error:
       CherryToast.error(
-        toastDuration: Duration(milliseconds: 2000),
+        toastDuration: Duration(milliseconds: 2500),
         height: 70,
         toastPosition: Position.top,
         shadowColor: Colors.white,
@@ -52,3 +52,4 @@ void showAppSnackbar({
       break;
   }
 }
+

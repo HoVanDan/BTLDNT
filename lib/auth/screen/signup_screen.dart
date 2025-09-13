@@ -1,9 +1,8 @@
-// ignore_for_file: use_build_context_synchronously
-
 import 'package:flutter/material.dart';
 import 'package:flutter_firebase_chat_app/auth/screen/user_login_screen.dart';
 import 'package:flutter_firebase_chat_app/auth/service/auth_provider.dart';
 import 'package:flutter_firebase_chat_app/auth/service/auth_service.dart';
+import 'package:flutter_firebase_chat_app/core/utils/utils.dart';
 import 'package:flutter_firebase_chat_app/my_button.dart';
 import 'package:flutter_firebase_chat_app/route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,14 +23,21 @@ class SignupScreen extends ConsumerWidget {
         name: formState.name,
       );
       formNotifer.setLoading(false);
-      if (res == "success") {
+      if (res == "success" && context.mounted) {
         NavigationHelper.pushReplacement(context, UserLoginScreen());
-        // mySnackBar(
-        //   message: "Sinup Up Successful. Now turn to login",
-        //   context: context,
-        // );
+        showAppSnackbar(
+          context: context,
+          type: SnackbarType.success,
+          description: "Sinup Up Successful. Now turn to login",
+        );
       } else {
-        // mySnackBar(message: res, context: context);
+        if (context.mounted) {
+          showAppSnackbar(
+            context: context,
+            type: SnackbarType.error,
+            description: res,
+          );
+        }
       }
     }
 
@@ -45,7 +51,7 @@ class SignupScreen extends ConsumerWidget {
               height: height / 2.4,
               width: double.maxFinite,
               decoration: BoxDecoration(),
-              child: Image.asset("assets/7757116.jpg", fit: BoxFit.cover),
+              child: Image.asset("assets/77881.jpg", fit: BoxFit.cover),
             ),
             SizedBox(height: 20),
             Padding(

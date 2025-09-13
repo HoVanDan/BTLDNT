@@ -1,4 +1,3 @@
-// Enhanced UsersListScreen with pull-to-refresh and auto-refresh
 import 'package:flutter/material.dart';
 import 'package:flutter_firebase_chat_app/chat/provider/provider.dart';
 import 'package:flutter_firebase_chat_app/chat/widgets/user_list_tile.dart';
@@ -24,9 +23,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
   Future<void> _onRefresh() async {
     // Clear friendship cache before refreshing
     ref.invalidate(usersProvider);
-
     ref.invalidate(requestsProvider);
-
     // Wait a bit for the providers to refresh
     await Future.delayed(const Duration(milliseconds: 500));
   }
@@ -35,27 +32,20 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
   Widget build(BuildContext context) {
     // Watch the auto-refresh provider to trigger refreshes
     ref.watch(autoRefreshProvider);
-
     final users = ref.watch(filteredUsersProvider);
     final searchQuery = ref.watch(searchQueryProvider);
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: const Text('All Users'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              ref.invalidate(usersProvider);
-              ref.invalidate(requestsProvider);
-            },
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-        ],
+        backgroundColor: Colors.white,
+        centerTitle: true,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
             child: TextField(
               onChanged: (value) =>
                   ref.read(searchQueryProvider.notifier).state = value,
@@ -83,6 +73,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _onRefresh,
+        backgroundColor: Colors.white,
         child: users.when(
           data: (userList) {
             if (userList.isEmpty && searchQuery.isNotEmpty) {
@@ -104,8 +95,8 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
             }
 
             return ListView.builder(
-              physics:
-                  const AlwaysScrollableScrollPhysics(), // Enable pull-to-refresh
+              // Enable pull-to-refresh
+              physics: const AlwaysScrollableScrollPhysics(),
               itemCount: userList.length,
               itemBuilder: (context, index) {
                 final user = userList[index];

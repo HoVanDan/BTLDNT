@@ -28,20 +28,18 @@ class AuthMethod {
         "name": name,
         "email": email,
         "photoURL": null,
-        "isOnline": true, // Set to true when user signs up
+        "isOnline": false, // Set to true when user signs up
         "provider": "email",
         'lastSeen': FieldValue.serverTimestamp(),
         "createdAt": FieldValue.serverTimestamp(),
       });
-// Initialize ZegoCloud after successful signup
-      // await CallService.initializeZego();
       return "success";
     } catch (e) {
       return e.toString();
     }
   }
 
-  // UPDATED: Login with online status update
+  // Login with online status update
   Future<String> loginUser({
     required String email,
     required String password,
@@ -63,7 +61,7 @@ class AuthMethod {
     }
   }
 
-  // UPDATED: Logout with online status update
+  //Logout with online status update
   Future<void> signOut() async {
     if (_auth.currentUser != null) {
       // Set offline before signing out
@@ -72,8 +70,6 @@ class AuthMethod {
         'lastSeen': FieldValue.serverTimestamp(),
       });
     }
-    // Uninitialize ZegoCloud before signing out
-    // await CallService.uninitializeZego();
     await _auth.signOut();
   }
 }

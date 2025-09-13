@@ -2,12 +2,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_firebase_chat_app/auth/screen/user_login_screen.dart';
-import 'package:flutter_firebase_chat_app/auth/service/google_auth_service.dart';
-import 'package:flutter_firebase_chat_app/chat/model/model.dart';
+import 'package:flutter_firebase_chat_app/chat/model/user_model.dart';
 import 'package:flutter_firebase_chat_app/chat/provider/provider.dart';
-import 'package:flutter_firebase_chat_app/chat/screens/chat_screen.dart';
+import 'package:flutter_firebase_chat_app/chat/provider/user_status_provider.dart';
+import 'package:flutter_firebase_chat_app/chat/screens/chat%20screen/chat_screen.dart';
 import 'package:flutter_firebase_chat_app/chat/screens/request_screen.dart';
+import 'package:flutter_firebase_chat_app/core/utils/time_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ChatListScreen extends ConsumerStatefulWidget {
@@ -21,13 +21,14 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   @override
   void initState() {
     super.initState();
-    // Refresh when screen loads
+    // When screen loads, refresh chat and request providers
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.invalidate(chatsProvider);
       ref.invalidate(requestsProvider);
     });
   }
 
+  // Manual refresh (pull-to-refresh action)
   Future<void> _onRefresh() async {
     ref.invalidate(chatsProvider);
     ref.invalidate(requestsProvider);
@@ -36,9 +37,10 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Watch chat and request providers
     final chats = ref.watch(chatsProvider);
     final pendingRequests = ref.watch(requestsProvider);
-
+    // Count pending requests
     final requestCount = pendingRequests.when(
       data: (requests) => requests.length,
       loading: () => 0,
@@ -46,9 +48,17 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     );
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Chats'),
+        backgroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        title: const Text(
+          'Chats',
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
+        centerTitle: false,
         actions: [
+          // Notification icon (only if there are pending requests)
           if (requestCount > 0)
             IconButton(
               onPressed: () => Navigator.push(
@@ -62,7 +72,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                     right: 0,
                     top: 0,
                     child: Container(
-                      padding: const EdgeInsets.all(2),
+                      padding: const EdgeInsets.all(3),
                       decoration: const BoxDecoration(
                         color: Colors.red,
                         shape: BoxShape.circle,
@@ -71,7 +81,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                         '$requestCount',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 12,
+                          fontSize: 13,
                         ),
                       ),
                     ),
@@ -79,39 +89,13 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                 ],
               ),
             ),
-          IconButton(
-            onPressed: _onRefresh,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-          
-          IconButton(
-            onPressed: () {
-            
-              FirebaseServices().signOut();
-              ref.invalidate(usersProvider);
-              ref.invalidate(requestsProvider);
-              ref.invalidate(chatsProvider);
-              ref.invalidate(searchQueryProvider);
-              ref.invalidate(filteredUsersProvider);
-
-              if (context.mounted) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const UserLoginScreen(),
-                  ),
-                );
-
-              }
-            },
-            icon: Icon(Icons.exit_to_app),
-          ),
         ],
       ),
+      // Pull-to-refresh + chat list display
       body: RefreshIndicator(
         onRefresh: _onRefresh,
         child: chats.when(
+          // ✅ Case 1: Chats loaded successfully
           data: (chatList) {
             if (chatList.isEmpty) {
               return ListView(
@@ -143,41 +127,69 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                 ],
               );
             }
-
+            // If chats exist → show chat list
             return ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
               itemCount: chatList.length,
               itemBuilder: (context, index) {
                 final chat = chatList[index];
+                // Fetch other user details
                 return FutureBuilder<UserModel?>(
                   future: _getOtherUser(chat.participants),
                   builder: (context, snapshot) {
                     if (!snapshot.hasData) return const SizedBox();
-
                     final otherUser = snapshot.data!;
-                    // final currentUserId =
-                    //     FirebaseAuth.instance.currentUser?.uid;
                     final currentUserId =
                         FirebaseAuth.instance.currentUser?.uid;
                     if (currentUserId == null) return const SizedBox();
+                    // Count unread messages
                     final unreadCount = chat.unreadCount[currentUserId] ?? 0;
-
+                    // Show unread highlight if other user sent message
                     final shouldShowUnread =
                         unreadCount > 0 && chat.lastSenderId != currentUserId;
 
                     return ListTile(
-                      leading: CircleAvatar(
-                        backgroundImage: otherUser.photoURL != null
-                            ? NetworkImage(otherUser.photoURL!)
-                            : null,
-                        child: otherUser.photoURL == null
-                            ? Text(
-                                otherUser.name.isNotEmpty
-                                    ? otherUser.name[0].toUpperCase()
-                                    : 'U',
-                              )
-                            : null,
+                      // User profile + online/offline status
+                      leading: Stack(
+                        children: [
+                          CircleAvatar(
+                            backgroundImage: otherUser.photoURL != null
+                                ? NetworkImage(otherUser.photoURL!)
+                                : null,
+                            child: otherUser.photoURL == null
+                                ? Text(
+                                    otherUser.name.isNotEmpty
+                                        ? otherUser.name[0].toUpperCase()
+                                        : 'U',
+                                  )
+                                : null,
+                          ),
+                          // Online/Offline indicator
+                          Positioned(
+                            bottom: 0,
+                            right: 2,
+                            child: Consumer(
+                              builder: (context, ref, _) {
+                                final statusAsync = ref.watch(
+                                  userStatusProvider(otherUser.uid),
+                                );
+                                return statusAsync.when(
+                                  data: (isOnline) => CircleAvatar(
+                                    radius: 5,
+                                    backgroundColor: isOnline
+                                        ? Colors.green
+                                        : Colors.grey,
+                                  ),
+
+                                  loading: () => Text(otherUser.email),
+                                  error: (_, __) => Text(otherUser.email),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
                       ),
+
                       title: Text(
                         otherUser.name,
                         style: TextStyle(
@@ -187,13 +199,13 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                         ),
                       ),
                       subtitle: Text(
-                        chat.lastMessage,
+                        chat.lastMessage.isNotEmpty
+                            ? chat.lastMessage
+                            : "You can now start to chat",
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: shouldShowUnread
-                              ? Colors.black87
-                              : Colors.grey,
+                          color: shouldShowUnread ? Colors.black : Colors.grey,
                           fontWeight: shouldShowUnread
                               ? FontWeight.w500
                               : FontWeight.normal,
@@ -203,7 +215,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            _formatTime(chat.lastMessageTime),
+                            formatTime(chat.lastMessageTime),
                             style: TextStyle(
                               fontSize: 12,
                               color: shouldShowUnread
@@ -244,7 +256,9 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
               },
             );
           },
+          // ✅ Case 2: Loading state
           loading: () => const Center(child: CircularProgressIndicator()),
+          // ✅ Case 3: Error state
           error: (error, _) => ListView(
             children: [
               SizedBox(height: 200),
@@ -267,6 +281,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     );
   }
 
+  // Helper method → Get details of the other user in chat
   Future<UserModel?> _getOtherUser(List<String> participants) async {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     if (currentUserId == null) return null;
@@ -282,21 +297,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     } catch (e) {
       print('Error getting other user: $e');
       return null;
-    }
-  }
-
-  String _formatTime(DateTime time) {
-    final now = DateTime.now();
-    final difference = now.difference(time);
-
-    if (difference.inDays > 0) {
-      return '${difference.inDays}d';
-    } else if (difference.inHours > 0) {
-      return '${difference.inHours}h';
-    } else if (difference.inMinutes > 0) {
-      return '${difference.inMinutes}m';
-    } else {
-      return 'now';
     }
   }
 }

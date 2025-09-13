@@ -27,19 +27,20 @@ class MessageModel {
     this.duration,
   });
 
-  factory MessageModel.fromMap(Map<String, dynamic> map) {
+ factory MessageModel.fromMap(Map<String, dynamic> map) {
     return MessageModel(
       messageId: map['messageId'] ?? '',
       senderId: map['senderId'] ?? '',
       senderName: map['senderName'] ?? '',
       message: map['message'] ?? '',
+      // CHANGE THIS: Keep null timestamps as null, don't convert to DateTime.now()
       timestamp: map['timestamp'] != null
           ? (map['timestamp'] is Timestamp
                 ? (map['timestamp'] as Timestamp).toDate()
                 : map['timestamp'] is DateTime
                 ? map['timestamp'] as DateTime
-                : DateTime.now()) // Fallback for null timestamps
-          : DateTime.now(),
+                : null) // Keep as null instead of DateTime.now()
+          : null, // Keep as null
       readBy: Map<String, DateTime>.from(
         (map['readBy'] as Map<String, dynamic>?)?.map(
               (key, value) => MapEntry(
@@ -53,7 +54,7 @@ class MessageModel {
             ) ??
             {},
       ),
-      type: map['type'] ?? 'user', // Add type field with default
+      type: map['type'] ?? 'user',
       imageUrl: map['imageUrl'],
       callType: map['callType'],
       callStatus: map['callStatus'],

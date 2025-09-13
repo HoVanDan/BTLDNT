@@ -1,6 +1,7 @@
 // CRITICAL: Update your RequestsScreen to force provider refresh
 import 'package:flutter/material.dart';
 import 'package:flutter_firebase_chat_app/chat/provider/provider.dart';
+import 'package:flutter_firebase_chat_app/core/utils/utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class RequestsScreen extends ConsumerStatefulWidget {
@@ -14,7 +15,7 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
   @override
   void initState() {
     super.initState();
-    // Force refresh when requests screen opens
+    // ✅ Refresh request list as soon as screen opens
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.invalidate(requestsProvider);
     });
@@ -34,7 +35,9 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
           ),
         ],
       ),
+      // Handle provider states (data, loading, error)
       body: requests.when(
+        // ✅ Case 1: Successfully loaded requests
         data: (requestList) {
           if (requestList.isEmpty) {
             return const Center(
@@ -51,60 +54,73 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
               ),
             );
           }
-
+          // If requests exist → show list of requests
           return ListView.builder(
             itemCount: requestList.length,
             itemBuilder: (context, index) {
               final request = requestList[index];
               return Card(
+                elevation: 0,
                 margin: const EdgeInsets.all(8),
                 child: ListTile(
+                  leading: CircleAvatar(
+                    radius: 28,
+                    backgroundImage: request.photoURL != null
+                        ? NetworkImage(request.photoURL!)
+                        : null,
+                    child: request.photoURL == null
+                        ? const Icon(Icons.person, size: 30)
+                        : null,
+                  ),
+
                   title: Text(request.senderName),
-                  subtitle: Text(request.senderEmail),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ElevatedButton(
-                        onPressed: () async {
+                      // ✅ Accept request
+                      GestureDetector(
+                        onTap: () async {
                           await ref
                               .read(requestsProvider.notifier)
                               .acceptRequest(request.id, request.senderId);
 
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Request accepted!'),
-                              ),
+                            showAppSnackbar(
+                              context: context,
+                              type: SnackbarType.success,
+                              description: 'Request accepted!',
                             );
+
                             // Refresh all providers after accepting
                             ref.invalidate(chatsProvider);
                             ref.invalidate(usersProvider);
                           }
                         },
-                        style: ElevatedButton.styleFrom(
+                        child: CircleAvatar(
                           backgroundColor: Colors.green,
-                          foregroundColor: Colors.white,
+                          child: Icon(Icons.check, color: Colors.white),
                         ),
-                        child: const Text('Accept'),
                       ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: () async {
+                      SizedBox(width: 10),
+                      // ❌ Reject request
+                      GestureDetector(
+                        onTap: () async {
                           await ref
                               .read(requestsProvider.notifier)
                               .rejectRequest(request.id);
 
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Request rejected')),
+                            showAppSnackbar(
+                              context: context,
+                              type: SnackbarType.success,
+                              description: "Request rejected",
                             );
                           }
                         },
-                        style: ElevatedButton.styleFrom(
+                        child: CircleAvatar(
                           backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
+                          child: Icon(Icons.close, color: Colors.white),
                         ),
-                        child: const Text('Reject'),
                       ),
                     ],
                   ),
@@ -113,7 +129,9 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
             },
           );
         },
+        // ✅ Case 2: Loading
         loading: () => const Center(child: CircularProgressIndicator()),
+        // ✅ Case 3: Error state
         error: (error, _) => Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

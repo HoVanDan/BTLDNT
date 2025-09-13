@@ -19,7 +19,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen>
     with WidgetsBindingObserver {
   int _currentIndex = 0;
   bool _hasInitialized = false;
-
+  // Screens for each tab
   final List<Widget> _screens = [
     const ChatListScreen(),
     const UsersListScreen(),
@@ -29,17 +29,20 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen>
   @override
   void initState() {
     super.initState();
+        // Observe app lifecycle events (resumed, paused, etc.)
     WidgetsBinding.instance.addObserver(this);
+        // Setup Firestore user doc & online status
     _initializeUserSession();
   }
 
   @override
   void dispose() {
+        // Stop observing app lifecycle when screen is disposed
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  // FIXED: Initialize user session and ensure user document exists
+  // ✅ Initialize user session and ensure user document exists in Firestore
   Future<void> _initializeUserSession() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -75,7 +78,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen>
         });
       }
 
-      // CRITICAL: Force provider refresh after user setup
+      // Force provider refresh after setup
       if (mounted) {
         await Future.delayed(const Duration(milliseconds: 500));
         ref.invalidate(usersProvider);
@@ -83,25 +86,27 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen>
         ref.invalidate(chatsProvider);
 
         setState(() {
-          _hasInitialized = true;
+          _hasInitialized = true; // Mark setup as complete
         });
       }
     } catch (e) {
       print('Error initializing user session: $e');
       if (mounted) {
         setState(() {
+           // Still mark as complete (so app doesn’t hang)
           _hasInitialized = true;
         });
       }
     }
   }
-
+  // ✅ Lifecycle changes: update Firestore online/offline status
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
       switch (state) {
         case AppLifecycleState.resumed:
+                  // App in foreground → mark user online
           _updateOnlineStatus(true);
           // Refresh providers when app resumes
           if (mounted) {
@@ -112,6 +117,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen>
           break;
         case AppLifecycleState.paused:
         case AppLifecycleState.detached:
+                  // App in background/closed → mark user offline
           _updateOnlineStatus(false);
           break;
         default:
@@ -119,7 +125,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen>
       }
     }
   }
-
+  // ✅ Update user online status in Firestore
   Future<void> _updateOnlineStatus(bool isOnline) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
@@ -154,18 +160,18 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen>
         ),
       );
     }
-
-    final pendingRequests = ref.watch(requestsProvider);
-    final requestCount = pendingRequests.when(
-      data: (requests) => requests.length,
-      loading: () => 0,
-      error: (_, __) => 0,
-    );
-
     return Scaffold(
+      backgroundColor: Colors.white,
       body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
+        elevation: 0,
+
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.grey.shade50,
+        unselectedFontSize: 14,
         currentIndex: _currentIndex,
+        // unselectedItemColor: Colors.black54,
+        selectedLabelStyle: TextStyle(fontWeight: FontWeight.w600),
         onTap: (index) {
           setState(() => _currentIndex = index);
           // Refresh providers when switching tabs
@@ -180,35 +186,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen>
         items: [
           const BottomNavigationBarItem(icon: Icon(Icons.chat), label: 'Chats'),
           BottomNavigationBarItem(
-            icon: Stack(
-              children: [
-                const Icon(Icons.people),
-                if (requestCount > 0)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: const BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 16,
-                        minHeight: 16,
-                      ),
-                      child: Text(
-                        '$requestCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            icon: const Icon(Icons.people),
             label: 'Users',
           ),
           const BottomNavigationBarItem(

@@ -24,7 +24,7 @@ ZegoSendCallInvitationButton actionButton(
     chatService.addCallHistory(
       chatId: chatId,
       isVideoCall: isVideo,
-      callStatus: 'answered', // or 'missed' based on actual result
+      callStatus: '_', // or 'missed' based on actual result
     );
   },
 );

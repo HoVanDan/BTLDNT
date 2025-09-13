@@ -1,287 +1,195 @@
 // Updated UserListTile with safe context handling
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_firebase_chat_app/chat/model/model.dart';
-import 'package:flutter_firebase_chat_app/chat/provider/provider.dart';
+import 'package:flutter_firebase_chat_app/chat/model/user_list_model.dart';
+import 'package:flutter_firebase_chat_app/chat/model/user_model.dart';
+import 'package:flutter_firebase_chat_app/chat/provider/user_list_provider.dart';
 import 'package:flutter_firebase_chat_app/chat/provider/user_status_provider.dart';
-import 'package:flutter_firebase_chat_app/chat/screens/chat_screen.dart';
+import 'package:flutter_firebase_chat_app/chat/screens/chat%20screen/chat_screen.dart';
+import 'package:flutter_firebase_chat_app/core/utils/utils.dart';
+import 'package:flutter_firebase_chat_app/route.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class UserListTile extends ConsumerStatefulWidget {
+
+class UserListTile extends ConsumerWidget {
   final UserModel user;
 
   const UserListTile({super.key, required this.user});
 
   @override
-  ConsumerState<UserListTile> createState() => _UserListTileState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(userListTileProvider(user));
+    final notifier = ref.read(userListTileProvider(user).notifier);
 
-class _UserListTileState extends ConsumerState<UserListTile> {
-  bool _isLoading = false;
-  String? _requestStatus;
-  bool _areFriends = false;
-  bool _isRequestSender = false;
-  String? _pendingRequestId;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkRelationship();
-  }
-
-  // SAFE: Check if widget is still mounted before showing snackbars
-  void _showSnackBar(String message) {
-    if (mounted && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
-    }
-  }
-
-  Future<void> _checkRelationship() async {
-    if (!mounted) return;
-
-    final chatService = ref.read(chatServiceProvider);
-    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
-
-    // Check if they are friends
-    final friends = await chatService.areUsersFriends(
-      currentUserId,
-      widget.user.uid,
-    );
-
-    if (!mounted) return; // Check again after async operation
-
-    if (friends) {
-      setState(() {
-        _areFriends = true;
-        _requestStatus = null;
-        _isRequestSender = false;
-        _pendingRequestId = null;
-      });
-      return;
-    }
-
-    // Check for pending requests in both directions
-    final sentRequestId = '${currentUserId}_${widget.user.uid}';
-    final receivedRequestId = '${widget.user.uid}_$currentUserId';
-
-    // Check if current user sent a request
-    final sentRequestDoc = await FirebaseFirestore.instance
-        .collection('messageRequests')
-        .doc(sentRequestId)
-        .get();
-
-    // Check if current user received a request
-    final receivedRequestDoc = await FirebaseFirestore.instance
-        .collection('messageRequests')
-        .doc(receivedRequestId)
-        .get();
-
-    if (!mounted) return; // Check again after async operations
-
-    String? finalStatus;
-    bool isSender = false;
-    String? requestId;
-
-    if (sentRequestDoc.exists) {
-      final sentData = sentRequestDoc.data()!;
-      final sentStatus = sentData['status'];
-
-      if (sentStatus == 'pending') {
-        finalStatus = 'pending';
-        isSender = true;
-        requestId = sentRequestId;
-      }
-    }
-
-    if (receivedRequestDoc.exists && finalStatus == null) {
-      final receivedData = receivedRequestDoc.data()!;
-      final receivedStatus = receivedData['status'];
-
-      if (receivedStatus == 'pending') {
-        finalStatus = 'pending';
-        isSender = false;
-        requestId = receivedRequestId;
-      }
-    }
-
-    if (mounted) {
-      setState(() {
-        _areFriends = false;
-        _requestStatus = finalStatus;
-        _isRequestSender = isSender;
-        _pendingRequestId = requestId;
-      });
-    }
-  }
-
-  Future<void> _sendRequest() async {
-    if (!mounted) return;
-
-    setState(() => _isLoading = true);
-
-    final chatService = ref.read(chatServiceProvider);
-    final result = await chatService.sendMessageRequest(
-      receiverId: widget.user.uid,
-      receiverName: widget.user.name,
-      receiverEmail: widget.user.email,
-    );
-
-    if (!mounted) return;
-
-    setState(() => _isLoading = false);
-
-    if (result == 'success') {
-      setState(() {
-        _requestStatus = 'pending';
-        _isRequestSender = true;
-        _pendingRequestId =
-            '${FirebaseAuth.instance.currentUser!.uid}_${widget.user.uid}';
-      });
-      _showSnackBar('Request sent successfully!');
-    } else {
-      _showSnackBar(result);
-    }
-  }
-
-  Future<void> _acceptRequest() async {
-    if (_pendingRequestId == null || !mounted) return;
-
-    setState(() => _isLoading = true);
-
-    final chatService = ref.read(chatServiceProvider);
-    final result = await chatService.acceptMessageRequest(
-      _pendingRequestId!,
-      widget.user.uid,
-    );
-
-    if (!mounted) return;
-
-    setState(() => _isLoading = false);
-
-    if (result == 'success') {
-      setState(() {
-        _areFriends = true;
-        _requestStatus = null;
-        _isRequestSender = false;
-        _pendingRequestId = null;
-      });
-      _showSnackBar('Request accepted!');
-
-      // IMPORTANT: Refresh providers to update UI immediately
-      ref.invalidate(chatsProvider);
-      ref.invalidate(requestsProvider);
-    } else {
-      _showSnackBar('Failed to accept request: $result');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return ListTile(
+       // Profile picture or fallback (first letter of name)
       leading: CircleAvatar(
-        backgroundImage: widget.user.photoURL != null
-            ? NetworkImage(widget.user.photoURL!)
+        backgroundImage: user.photoURL != null
+            ? NetworkImage(user.photoURL!)
             : null,
-        child: widget.user.photoURL == null
-            ? Text(
-                widget.user.name.isNotEmpty
-                    ? widget.user.name[0].toUpperCase()
-                    : 'U',
-              )
+        child: user.photoURL == null
+            ? Text(user.name.isNotEmpty ? user.name[0].toUpperCase() : 'U')
             : null,
       ),
-      title: Text(widget.user.name),
+      title: Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      // Show online/offline status in subtitle
       subtitle: Consumer(
         builder: (context, ref, _) {
-          final statusAsync = ref.watch(userStatusProvider(widget.user.uid));
-
+          final statusAsync = ref.watch(userStatusProvider(user.uid));
           return statusAsync.when(
-            data: (isOnline) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.user.email),
-                Text(
-                  isOnline ? 'Online' : 'Offline',
-                  style: TextStyle(
-                    color: isOnline ? Colors.green : Colors.grey,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
+            data: (isOnline) => Text(
+              isOnline ? 'Online' : 'Offline',
+              style: TextStyle(
+                color: isOnline ? Colors.green : Colors.grey,
+                fontSize: 12,
+              ),
             ),
-            loading: () => Text(widget.user.email),
-            error: (_, __) => Text(widget.user.email),
+            loading: () => Text(user.email),
+            error: (_, __) => Text(user.email),
           );
         },
       ),
-      trailing: _buildTrailingWidget(),
+       // Right-side action button (chat, add friend, accept request, etc.)
+      trailing: _buildTrailingWidget(context, ref, state, notifier),
     );
   }
 
-  Widget _buildTrailingWidget() {
-    if (_isLoading) {
+  Widget _buildTrailingWidget(
+    BuildContext context,
+    WidgetRef ref,
+    UserListTileState state,
+    UserListTileNotifier notifier,
+  ) {
+    if (state.isLoading) {
+      // Show loading spinner while checking status
       return const SizedBox(
         width: 20,
         height: 20,
         child: CircularProgressIndicator(strokeWidth: 2),
       );
     }
+    // Already friends → Show "Chat" button
+    if (state.areFriends) {
+      return MaterialButton(
+        color: Colors.green,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        onPressed: () => _navigateToChat(context),
 
-    if (_areFriends) {
-      return ElevatedButton(
-        onPressed: () => _navigateToChat(),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.green,
-          foregroundColor: Colors.white,
-        ),
-        child: const Text('Chat'),
+        child: buttonName(Icons.chat, "Chat"),
       );
     }
-
-    if (_requestStatus == 'pending') {
-      if (_isRequestSender) {
+    // Current user SENT the request → Show "Pending"
+    if (state.requestStatus == 'pending') {
+      if (state.isRequestSender) {
         return ElevatedButton(
           onPressed: null,
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.grey),
-          child: const Text('Pending'),
+
+          child: SizedBox(
+            width: 100,
+            height: 32,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.pending_actions, color: Colors.black, size: 20),
+                SizedBox(width: 5),
+                Text(
+                  "Pending",
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.black,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       } else {
-        return ElevatedButton(
-          onPressed: _acceptRequest,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.blue,
-            foregroundColor: Colors.white,
+         // Current user RECEIVED the request → Show "Accept" button
+        return MaterialButton(
+          color: Colors.orange,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
           ),
-          child: const Text('Accept'),
+          onPressed: () async {
+            final result = await notifier.acceptRequest();
+            if (result == 'success' && context.mounted) {
+              showAppSnackbar(
+                context: context,
+                type: SnackbarType.success,
+                description: 'Request accepted!',
+              );
+            } else {
+              if (context.mounted) {
+                showAppSnackbar(
+                  context: context,
+                  type: SnackbarType.error,
+                  description: 'Failed: $result',
+                );
+              }
+            }
+          },
+          child: buttonName(Icons.done, "Accept"),
         );
       }
     }
-
-    return ElevatedButton(
-      onPressed: _sendRequest,
-      child: const Text('Send Request'),
+    // Default → Not friends yet → Show "Add Friend" button
+    return MaterialButton(
+      color: Colors.blueAccent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      onPressed: () async {
+        final result = await notifier.sendRequest();
+        if (result == 'success' && context.mounted) {
+          showAppSnackbar(
+            context: context,
+            type: SnackbarType.success,
+            description: 'Request sent successfully!',
+          );
+        } else {
+          if (context.mounted) {
+            showAppSnackbar(
+              context: context,
+              type: SnackbarType.error,
+              description: result,
+            );
+          }
+        }
+      },
+      child: buttonName(Icons.person_add, "Add friend"),
     );
   }
 
-  Future<void> _navigateToChat() async {
-    if (!mounted) return;
-
-    // final chatService = ref.read(chatServiceProvider);
-    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
-    final chatId = _generateChatId(currentUserId, widget.user.uid);
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            ChatScreen(chatId: chatId, otherUser: widget.user),
+  SizedBox buttonName(IconData icon, String name) {
+    return SizedBox(
+      width: 100,
+      height: 32,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: Colors.white, size: 20),
+          SizedBox(width: 5),
+          Text(
+            name,
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
-
+// Navigate to chat screen when "Chat" button clicked
+  Future<void> _navigateToChat(BuildContext context) async {
+    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+    final chatId = _generateChatId(currentUserId, user.uid);
+    NavigationHelper.push(context, ChatScreen(chatId: chatId, otherUser: user));
+  }
+// Generate unique chatId between two users
   String _generateChatId(String userId1, String userId2) {
     final ids = [userId1, userId2];
     ids.sort();

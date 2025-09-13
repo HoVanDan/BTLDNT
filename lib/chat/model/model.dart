@@ -1,43 +1,3 @@
-// chat_models.dart
-class UserModel {
-  final String uid;
-  final String name;
-  final String email;
-  final String? photoURL;
-  final bool isOnline;
-  final DateTime? lastSeen;
-
-  UserModel({
-    required this.uid,
-    required this.name,
-    required this.email,
-    this.photoURL,
-    required this.isOnline,
-    this.lastSeen,
-  });
-
-  factory UserModel.fromMap(Map<String, dynamic> map) {
-    return UserModel(
-      uid: map['uid'] ?? '',
-      name: map['name'] ?? '',
-      email: map['email'] ?? '',
-      photoURL: map['photoURL'],
-      isOnline: map['isOnline'] ?? false,
-      lastSeen: map['lastSeen']?.toDate(),
-    );
-  }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'uid': uid,
-      'name': name,
-      'email': email,
-      'photoURL': photoURL,
-      'isOnline': isOnline,
-      'lastSeen': lastSeen,
-    };
-  }
-}
 
 class MessageRequestModel {
   final String id;
@@ -47,7 +7,7 @@ class MessageRequestModel {
   final String senderEmail;
   final String status; // 'pending', 'accepted', 'rejected'
   final DateTime createdAt;
-
+  final String? photoURL;
   MessageRequestModel({
     required this.id,
     required this.senderId,
@@ -56,6 +16,8 @@ class MessageRequestModel {
     required this.senderEmail,
     required this.status,
     required this.createdAt,
+    required this.photoURL,
+
   });
 
   factory MessageRequestModel.fromMap(Map<String, dynamic> map) {
@@ -66,6 +28,7 @@ class MessageRequestModel {
       senderName: map['senderName'] ?? '',
       senderEmail: map['senderEmail'] ?? '',
       status: map['status'] ?? 'pending',
+      photoURL: map['photoURL'] ?? '',
       createdAt: map['createdAt']?.toDate() ?? DateTime.now(),
     );
   }
@@ -78,6 +41,7 @@ class MessageRequestModel {
       'senderName': senderName,
       'senderEmail': senderEmail,
       'status': status,
+      "photoURL": photoURL,
       'createdAt': createdAt,
     };
   }

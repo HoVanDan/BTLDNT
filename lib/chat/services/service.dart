@@ -5,6 +5,7 @@ import 'package:flutter_firebase_chat_app/chat/model/message_model.dart';
 import 'package:flutter_firebase_chat_app/chat/model/model.dart';
 import 'dart:io';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter_firebase_chat_app/chat/model/user_model.dart';
 
 class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -130,6 +131,7 @@ Future<void> markMessagesAsRead(String chatId) async {
     required String receiverId,
     required String receiverName,
     required String receiverEmail,
+
   }) async {
     try {
       final currentUser = _auth.currentUser!;
@@ -148,6 +150,7 @@ Future<void> markMessagesAsRead(String chatId) async {
         id: requestId,
         senderId: currentUserId,
         receiverId: receiverId,
+        photoURL:currentUser.photoURL,
         senderName: currentUser.displayName ?? 'User',
         senderEmail: currentUser.email ?? '',
         status: 'pending',
@@ -212,7 +215,7 @@ Future<void> markMessagesAsRead(String chatId) async {
         'senderId': 'system',
         'senderName': 'System',
         'message':
-            'Your request has been accepted. You can now start chatting!',
+            'Request has been accepted. You can now start chatting!',
         'timestamp': FieldValue.serverTimestamp(),
         'type': 'system',
       });
@@ -249,14 +252,6 @@ Future<void> markMessagesAsRead(String chatId) async {
 
   Stream<List<ChatModel>> getUserChats() {
     if (currentUserId.isEmpty) return Stream.value([]);
-
-    // Use cache if recent (within 30 seconds)
-    // if (_lastChatsFetch != null &&
-    //     DateTime.now().difference(_lastChatsFetch!).inSeconds < 30 &&
-    //     _chatsCache.containsKey(currentUserId)) {
-    //   return Stream.value(_chatsCache[currentUserId]!);
-    // }
-
     return _firestore
         .collection('chats')
         .where('participants', arrayContains: currentUserId)
@@ -267,11 +262,6 @@ Future<void> markMessagesAsRead(String chatId) async {
           final docs = snapshot.docs
               .map((doc) => ChatModel.fromMap(doc.data()))
               .toList();
-
-          // Cache results
-          // _chatsCache[currentUserId] = docs;
-          // _lastChatsFetch = DateTime.now();
-
           return docs;
         });
   }
@@ -374,7 +364,7 @@ Future<void> markMessagesAsRead(String chatId) async {
       print('Error updating typing status: $e');
     }
   }
-
+  // -------------------- TYPING_STATUS --------------------
   // AFTER: Debounced updates with auto-cleanup
   Stream<Map<String, bool>> getTypingStatus(String chatId) {
     return _firestore.collection('chats').doc(chatId).snapshots().map((doc) {
