@@ -65,7 +65,7 @@ class UserListTile extends ConsumerWidget {
       return const SizedBox(
         width: 20,
         height: 20,
-        child: CircularProgressIndicator(strokeWidth: 2),
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
       );
     }
     // Already friends → Show "Chat" button

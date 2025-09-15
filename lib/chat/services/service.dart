@@ -136,7 +136,16 @@ Future<void> markMessagesAsRead(String chatId) async {
     try {
       final currentUser = _auth.currentUser!;
       final requestId = '${currentUserId}_$receiverId';
-
+            // get phot url from firestore user collection
+      final userDoc = await _firestore
+          .collection("users")
+          .doc(currentUserId)
+          .get();
+      String? userPhotoURL;
+      if (userDoc.exists) {
+        final userModel = UserModel.fromMap(userDoc.data()!);
+        userPhotoURL = userModel.photoURL;
+      }
       final existingRequest = await _firestore
           .collection('messageRequests')
           .doc(requestId)
@@ -145,12 +154,11 @@ Future<void> markMessagesAsRead(String chatId) async {
           existingRequest.data()?['status'] == 'pending') {
         return 'Request already sent';
       }
-
       final request = MessageRequestModel(
         id: requestId,
         senderId: currentUserId,
         receiverId: receiverId,
-        photoURL:currentUser.photoURL,
+        photoURL: userPhotoURL,
         senderName: currentUser.displayName ?? 'User',
         senderEmail: currentUser.email ?? '',
         status: 'pending',

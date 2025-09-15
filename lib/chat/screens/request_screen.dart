@@ -65,11 +65,15 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
                 child: ListTile(
                   leading: CircleAvatar(
                     radius: 28,
-                    backgroundImage: request.photoURL != null
+                    backgroundImage: (request.photoURL?.isNotEmpty ?? false)
                         ? NetworkImage(request.photoURL!)
                         : null,
-                    child: request.photoURL == null
-                        ? const Icon(Icons.person, size: 30)
+                    child: (request.photoURL?.isEmpty ?? true)
+                        ? Text(
+                            request.senderName.isNotEmpty
+                                ? request.senderName[0].toUpperCase()
+                                : 'U',
+                          )
                         : null,
                   ),
 
