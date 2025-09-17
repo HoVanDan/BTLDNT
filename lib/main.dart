@@ -17,7 +17,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // 🔑 Request permissions before initializing Zego
+  // Request permissions before initializing Zego
   await requestPermissions();
   final user = FirebaseAuth.instance.currentUser;
   final String userID = user?.uid ?? "0123";
