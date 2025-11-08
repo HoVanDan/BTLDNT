@@ -6,46 +6,6 @@ import 'package:flutter_firebase_chat_app/auth/service/google_auth_service.dart'
 import 'package:flutter_firebase_chat_app/chat/screens/app_home_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// class GoogleAuthNotifier extends StateNotifier<GoogleAuthState> {
-//   final FirebaseServices _firebaseServices;
-
-//   GoogleAuthNotifier(this._firebaseServices) : super(GoogleAuthState());
-
-//   Future<void> signInWithGoogle(BuildContext context) async {
-//     state = state.copyWith(isLoading: true, error: null);
-//     try {
-//       final result = await _firebaseServices
-//           .signInWithGoogle(); // the static method signInWithGoogle can't be accessed through an instance. Try using the class FirebaseService to access the method.
-//       state = state.copyWith(isLoading: false);
-
-//       if (result != null && result.user != null) {
-//         // error: Conditions must have a static type of bool
-//         await Future.delayed(Duration(milliseconds: 300)); // ✅ Let auth sync
-//         Navigator.pushReplacement(
-//           context,
-//           MaterialPageRoute(builder: (context) => MainHomeScreen()),
-//         );
-//       } else {
-//         state = state.copyWith(error: 'Google Sign-In canceled');
-//       }
-//     } catch (e) {
-//       state = state.copyWith(
-//         isLoading: false,
-//         error: 'Google Sign-In failed: ${e.toString()}',
-//       );
-//     }
-//   }
-
-//   void clearError() {
-//     state = state.copyWith(error: null);
-//   }
-// }
-
-// final googleAuthProvider =
-//     StateNotifierProvider<GoogleAuthNotifier, GoogleAuthState>((ref) {
-//       final firebaseService = ref.read(firebaseServicesProvider);
-//       return GoogleAuthNotifier(firebaseService);
-//     });
 class GoogleAuthNotifier extends StateNotifier<GoogleAuthState> {
   final FirebaseServices _firebaseServices;
 

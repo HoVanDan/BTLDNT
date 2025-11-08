@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_firebase_chat_app/auth/service/google_auth_provider.dart';
+import 'package:flutter_firebase_chat_app/core/utils/utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class GoogleLoginScreen extends ConsumerWidget {
@@ -13,7 +13,12 @@ class GoogleLoginScreen extends ConsumerWidget {
     // Show error snackbar if error exists
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (authState.error != null) {
-        // mySnackBar(message: authState.error!, context: context);
+        // print("Error:${authState.error!} ");
+        showAppSnackbar(
+          context: context,
+          type: SnackbarType.error,
+          description: "Unable to login",
+        );
         Future.delayed(const Duration(milliseconds: 100), () {
           ref.read(googleAuthProvider.notifier).clearError();
         });

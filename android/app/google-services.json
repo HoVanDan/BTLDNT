@@ -14,11 +14,11 @@
       },
       "oauth_client": [
         {
-          "client_id": "559687685721-7rcnbh1ep4ksqibqm14br11pb1t80bg0.apps.googleusercontent.com",
+          "client_id": "559687685721-ul6bnhha0nkkbu64867nob3voh4k0g2m.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.example.flutter_firebase_chat_app",
-            "certificate_hash": "9c1f26d4d0e4f2b4564f84b783d7b8b8a3c18727"
+            "certificate_hash": "144dbdff48680e27a881aecbac3d2c373789a042"
           }
         },
         {
